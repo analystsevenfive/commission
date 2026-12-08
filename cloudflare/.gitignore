@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+public/
+src/generated/
+.env
+apps-script-properties.txt

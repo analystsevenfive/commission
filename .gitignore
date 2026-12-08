@@ -1,0 +1,11 @@
+# secrets
+.env
+**/.env
+**/.dev.vars
+cloudflare/apps-script-properties.txt
+
+# generated / dependencies
+node_modules/
+**/.wrangler/
+cloudflare/public/
+cloudflare/src/generated/

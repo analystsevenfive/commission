@@ -1,0 +1,38 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "commission-dashboard",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "observability": { "enabled": true },
+
+  // Static UI (built into public/ by scripts/build.mjs). /api/* goes to the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Replace the ids with the ones printed by:
+  //   npx wrangler d1 create commission
+  //   npx wrangler kv namespace create SNAPSHOTS
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "commission",
+      "database_id": "14c1a52f-1f4c-4d73-8a18-d0933b0602e2",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    { "binding": "SNAPSHOTS", "id": "df69a148dd3247a0b2c93298c7e729ff" }
+  ],
+
+  "vars": {
+    // Must match the Apps Script project time zone (Project Settings > Time zone).
+    "TZ_NAME": "Asia/Bangkok",
+    // Employee ids that may both edit and approve Overdue bills (getOverduePermissions_ in Code.gs).
+    "OVERDUE_FULL_ACCESS_IDS": "0125023"
+  }
+  // Secrets (not in this file): npx wrangler secret put SYNC_SECRET
+  //                             npx wrangler secret put PASSWORD_PEPPER
+}
