@@ -975,9 +975,9 @@ tr.row-modified:hover{background:#fef9c3!important}
     <div id="page-commission">
       <div class="kpi-row">
         <div class="kpi-card"><div class="kpi-label">ยอดสุทธิรวม</div><div class="kpi-value" id="kc0">—</div><div class="kpi-sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub">บาท · เฉพาะ PAID</div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub">บาท · เฉพาะ PAID</div></div>
+        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div><div class="kpi-sub" id="kc3or">OR —</div></div>
       </div>
       <div class="dt-layout" id="comLayout">
         <div class="panel" id="comSummaryPanel">
@@ -2054,6 +2054,19 @@ function fmtCommission(value,precision){
   return precision===3?fmt(value,3).replace(/(\.\d{2})0$/,'$1'):fmt(value,2);
 }
 
+// COM and OR cards count PAID rows only; UNPAID shows its own COM and OR, never added to them.
+function setCommissionKpis(rows){
+  const paid=rows.filter(r=>r.paidStatus==='PAID');
+  const unpaid=rows.filter(r=>r.paidStatus!=='PAID');
+  const sum=(list,field)=>list.reduce((s,r)=>s+(Number(r[field])||0),0);
+  const precision=rows.some(r=>r.moneyDecimals===3)?3:2;
+  document.getElementById('kc0').textContent=fmtB(sum(rows,'totalAmnt'));
+  document.getElementById('kc1').textContent='฿'+fmtCommission(sum(paid,'totalComm'),precision);
+  document.getElementById('kc2').textContent=fmtB(sum(paid,'totalOr'));
+  document.getElementById('kc3').textContent='฿'+fmtCommission(sum(unpaid,'totalComm'),precision);
+  document.getElementById('kc3or').textContent='OR '+fmtB(sum(unpaid,'totalOr'));
+}
+
 function renderCommission(){
   if(selectedCommissionPeriod&&selectedCommissionPeriod.branch!==document.getElementById('comBranch').value){
     clearCommissionBreakdown();
@@ -2062,11 +2075,7 @@ function renderCommission(){
   if(selectedCommissionPeriod&&!filtered.some(row=>commissionPeriodKey(row)===selectedCommissionPeriod.key)){
     clearCommissionBreakdown();
   }
-  document.getElementById('kc0').textContent=fmtB(filtered.reduce((s,r)=>s+r.totalAmnt,0));
-  const precision=filtered.some(r=>r.moneyDecimals===3)?3:2;
-  document.getElementById('kc1').textContent='฿'+fmtCommission(filtered.reduce((s,r)=>s+r.totalComm,0),precision);
-  document.getElementById('kc2').textContent=fmtB(filtered.reduce((s,r)=>s+(Number(r.totalOr)||0),0));
-  document.getElementById('kc3').textContent='฿'+fmtCommission(filtered.reduce((s,r)=>s+r.unpaidComm,0),precision);
+  setCommissionKpis(filtered);
   const{items,total,totalPages,start}=paginateCommission(groupCommissionRows(filtered));
   commissionPageRows=items;
   document.getElementById('comBody').innerHTML=items.map((r,index)=>`
@@ -3814,10 +3823,7 @@ function applyCommissionFresh(res){
   if(!res)return;
   clearCommissionBillCache();
   data.com=res;
-  document.getElementById('kc0').textContent=fmtB(res.kpi.totalAmnt);
-  document.getElementById('kc1').textContent=fmtB(res.kpi.totalComm);
-  document.getElementById('kc2').textContent=fmtB((res.rows||[]).reduce((sum,row)=>sum+(Number(row.totalOr)||0),0));
-  document.getElementById('kc3').textContent=fmtB(res.kpi.unpaidComm);
+  setCommissionKpis(res.rows||[]);
   fillDefaultPeriodFilter('comPeriod',res.periods);
   fillSelect('comBranch',res.branches,'ทุกสาขา');
   buildMsDropdown('com',getCommissionEmployeeList(res));
