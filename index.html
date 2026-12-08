@@ -975,9 +975,9 @@ tr.row-modified:hover{background:#fef9c3!important}
     <div id="page-commission">
       <div class="kpi-row">
         <div class="kpi-card"><div class="kpi-label">ยอดสุทธิรวม</div><div class="kpi-value" id="kc0">—</div><div class="kpi-sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub">บาท · เฉพาะ PAID</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub">บาท · เฉพาะ PAID</div></div>
-        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div><div class="kpi-sub" id="kc3or">OR —</div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub" id="kc1sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub" id="kc2sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div><div class="kpi-sub" id="kc3or" style="display:none"></div></div>
       </div>
       <div class="dt-layout" id="comLayout">
         <div class="panel" id="comSummaryPanel">
@@ -2054,17 +2054,26 @@ function fmtCommission(value,precision){
   return precision===3?fmt(value,3).replace(/(\.\d{2})0$/,'$1'):fmt(value,2);
 }
 
-// COM and OR cards count PAID rows only; UNPAID shows its own COM and OR, never added to them.
+// Employees whose COM / OR cards count PAID rows only; their UNPAID COM and OR show
+// on the UNPAID card instead of being added in. Everyone else keeps the original totals.
+const SPLIT_PAID_KPI_EMP_IDS=new Set(['0114166']);
 function setCommissionKpis(rows){
-  const paid=rows.filter(r=>r.paidStatus==='PAID');
-  const unpaid=rows.filter(r=>r.paidStatus!=='PAID');
+  const isSplit=r=>SPLIT_PAID_KPI_EMP_IDS.has(String(r.empId||'').trim());
+  const splitUnpaid=r=>isSplit(r)&&r.paidStatus!=='PAID';
+  const counted=rows.filter(r=>!splitUnpaid(r));
   const sum=(list,field)=>list.reduce((s,r)=>s+(Number(r[field])||0),0);
   const precision=rows.some(r=>r.moneyDecimals===3)?3:2;
   document.getElementById('kc0').textContent=fmtB(sum(rows,'totalAmnt'));
-  document.getElementById('kc1').textContent='฿'+fmtCommission(sum(paid,'totalComm'),precision);
-  document.getElementById('kc2').textContent=fmtB(sum(paid,'totalOr'));
-  document.getElementById('kc3').textContent='฿'+fmtCommission(sum(unpaid,'totalComm'),precision);
-  document.getElementById('kc3or').textContent='OR '+fmtB(sum(unpaid,'totalOr'));
+  document.getElementById('kc1').textContent='฿'+fmtCommission(sum(counted,'totalComm'),precision);
+  document.getElementById('kc2').textContent=fmtB(sum(counted,'totalOr'));
+  document.getElementById('kc3').textContent='฿'+fmtCommission(sum(rows,'unpaidComm'),precision);
+  const splitRows=rows.filter(isSplit);
+  const note=!splitRows.length?'บาท':splitRows.length===rows.length?'บาท · เฉพาะ PAID':'บาท · '+[...SPLIT_PAID_KPI_EMP_IDS].join(', ')+' นับเฉพาะ PAID';
+  document.getElementById('kc1sub').textContent=note;
+  document.getElementById('kc2sub').textContent=note;
+  const orBox=document.getElementById('kc3or');
+  orBox.style.display=splitRows.length?'':'none';
+  orBox.textContent=splitRows.length?'OR '+fmtB(sum(rows.filter(splitUnpaid),'totalOr')):'';
 }
 
 function renderCommission(){
