@@ -42,22 +42,25 @@ function snapshot() {
         ['IV003', bkk(2026, 10, 7), 'BK', '0222222', 'สมหญิง', 'ลูกค้า C', '2026-10', 8000, 45]
       ]
     },
+    incentiveFileId: '138Qp3LplJ1zz2ZiJvBqy7_qJ-dVo3VWE',
     incentive: {
       Incentive: [
-        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'ยอดขาย', 'IncentAmntPaid', 'Data Update'],
-        ['2026-12', '2026-09', '0111111', 'สมชาย', 1500000, 5000, '15/12/2026 10:24']
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'ยอดขาย', 'IncentAmntPaid', 'วันที่แตะเป้า', 'Data Update'],
+        ['2026-12', '2026-09', '111111', 'สมชาย', 1500000, '5,000', bkk(2026, 11, 11), '15/12/2026 10:24'],
+        ['2026-12', '2026-09', '0222222', 'สมหญิง', 1200000, 5000, bkk(2026, 11, 12), '15/12/2026 10:24']
       ],
       Detail_Incentive: [
-        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'เลขที่บิล', 'ยอดขาย'],
-        ['2026-12', '2026-09', '0111111', 'IV100', 1500000]
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'DocuDate', 'DocuNo', 'ยอดขาย', 'ประเภทแถว', 'IncentAmntPaid'],
+        ['2026-12', '2026-09', '0111111', 'สมชาย', bkk(2026, 9, 2), 'IV100', 1500000, 'บิลประกอบยอด', ''],
+        ['2026-11', '2026-08', '0111111', 'สมชาย', bkk(2026, 8, 2), 'IV099', 900000, 'บิลประกอบยอด', '']
       ],
       'Incentive Smallware': [
-        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'Incentive'],
-        ['2026-12', '2026-08', '0111111', 'สมชาย', 806.40]
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'รหัสลูกค้า', 'IncentAmntPaid'],
+        ['2026-12', '2026-08', '0111111', 'สมชาย', 'ม2007-0016', 806.40]
       ],
       Detail_Smallware: [
-        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'เลขที่บิล', 'Incentive'],
-        ['2026-12', '2026-08', '0111111', 'IVC0109211', 806.40]
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'เลขที่บิล', 'IncentAmntPaid'],
+        ['2026-12', '2026-08', '0111111', 'สมชาย', 'IVC0109211', 806.40]
       ]
     },
     sheets: {
@@ -68,7 +71,12 @@ function snapshot() {
         ['0222222', 'สมหญิง', 'BK', '1.5%', 0, 0, 'OK']
       ],
       Bills: [['IV003', 'BK', bkk(2026, 10, 20)]],
-      Commission_History: [['งวดคิดคอม', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอมสรุป', 'ยอดที่ต้องได้', 'Remark']]
+      BillsArchive: [['IV003', 'BK', bkk(2026, 10, 25)], ['IV001', 'BK', bkk(2026, 10, 9)]],
+      Commission_History: [
+        ['งวดคิดคอม', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอมสรุป', 'ยอดที่ต้องได้', 'Remark'],
+        ['2026-10', '111111', 'สมชาย', 'BK', 'ขาย', 'พนักงานขาย', 'Sale Support', '1,000', '800', ''],
+        ['2026-10', '0222222', 'สมหญิง', 'BK', 'ขาย', 'หัวหน้าฝ่ายขาย', 'Commission', '', '', '']
+      ]
     }
   };
 }
@@ -140,19 +148,62 @@ test('data update date is formatted in the script time zone', () => {
   assert.equal(engine.call('getDataUpdate', []), '01/11/2026 00:00:00');
 });
 
-test('incentive workbook is exposed to approvers', () => {
-  const engine = ready();
-  const result = engine.call('getIncentiveData', [TOKEN]);
-  assert.deepEqual([...result.periods], ['2026-12']);
-  assert.equal(result.sheets.Incentive[0].IncentAmntPaid, 5000);
-  assert.equal(result.sheets['Incentive Smallware'][0].Incentive, 806.40);
-  assert.equal(result.updatedAt, '15/12/2026 10:24');
+test('delivery dates fall back to the Archive sheet, Bills first', () => {
+  const engine = ready('account');
+  // IV003 is in both: the Bills date wins, as in readDeliveryDateMap_.
+  assert.equal(engine.call('getOverduePageData', [TOKEN]).rows[0].delivDate, '20/10/2026');
+  const archiveOnly = snapshot();
+  archiveOnly.sheets.Bills = [];
+  const second = loadEngine();
+  second.load(archiveOnly, []);
+  second.setSession(TOKEN, { empId: 'ACC', loginType: 'account', visibleIds: [] });
+  assert.equal(second.call('getOverduePageData', [TOKEN]).rows[0].delivDate, '25/10/2026');
 });
 
-test('approver-only tabs reject other roles', () => {
+test('incentive summary comes from the incentive workbook', () => {
+  const engine = ready();
+  const result = engine.call('getIncentiveData', [TOKEN]);
+  assert.equal(result.step.length, 2);
+  assert.equal(result.step[0]['รหัสพนักงาน'], '0111111', 'ids are padded to 7 digits');
+  assert.equal(result.step[0].IncentAmntPaid, 5000, 'amount text is converted to a number');
+  assert.equal(result.step[0]['วันที่แตะเป้า'], '11/11/2026');
+  assert.equal(result.small[0].IncentAmntPaid, 806.40);
+});
+
+test('incentive bills are read for one employee and pay period', () => {
+  const engine = ready();
+  const step = engine.call('getIncentiveData', [TOKEN, 'step', '0111111', '2026-12']);
+  assert.deepEqual([...step.map(row => row.DocuNo)], ['IV100']);
+  assert.equal(step[0].DocuDate, '02/09/2026');
+  const small = engine.call('getIncentiveData', [TOKEN, 'small', '0111111', '2026-12']);
+  assert.deepEqual([...small.map(row => row['เลขที่บิล'])], ['IVC0109211']);
+  assert.throws(() => engine.call('getIncentiveData', [TOKEN, 'other', '0111111', '2026-12']), /ประเภท/);
+});
+
+test('income history returns payouts and positions for approvers', () => {
+  const engine = ready();
+  const history = engine.call('getIncomeHistory', [TOKEN]);
+  assert.equal(history.positions['2026-10|0111111'], 'พนักงานขาย');
+  assert.equal(history.positions['2026-10|0222222'], 'หัวหน้าฝ่ายขาย');
+  assert.ok(Array.isArray(history.ss.employees));
+  assert.ok(Array.isArray(history.tech.rows));
+});
+
+test('income history for admins has positions but no approver-only payouts', () => {
   const engine = ready('admin');
-  assert.throws(() => engine.call('getSaleSupportSummaryData', [TOKEN]), /Approver/);
-  assert.throws(() => engine.call('getIncentiveData', [TOKEN]), /Approver/);
+  const history = engine.call('getIncomeHistory', [TOKEN]);
+  assert.equal(history.ss, null);
+  assert.equal(history.tech, null);
+  assert.equal(history.positions['2026-10|0111111'], 'พนักงานขาย');
+});
+
+test('role checks', () => {
+  const admin = ready('admin');
+  assert.throws(() => admin.call('getSaleSupportSummaryData', [TOKEN]), /Approver/);
+  assert.equal(admin.call('getIncentiveData', [TOKEN]).step.length, 2, 'admins see incentive');
+  const account = ready('account');
+  assert.throws(() => account.call('getIncentiveData', [TOKEN]), /สิทธิ์/);
+  assert.throws(() => account.call('getIncomeHistory', [TOKEN]), /สิทธิ์/);
 });
 
 test('an unknown session is refused', () => {

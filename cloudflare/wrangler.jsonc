@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "commission-dashboard",
+  // Cloudflare account that holds the D1 database and KV namespace below.
+  "account_id": "dcd66ec8774420673d493e9a7dea73d5",
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
   "observability": { "enabled": true },

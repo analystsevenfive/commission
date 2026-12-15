@@ -14,6 +14,9 @@
 
 const CF_SYNC_EVERY_MINUTES = 10;
 const CF_SNAPSHOT_MAX_BYTES = 25 * 1024 * 1024;
+// The incentive workbook read by getIncentiveData in Code.gs (keep the two ids the same).
+const CF_INCENTIVE_EXCEL_ID = '138Qp3LplJ1zz2ZiJvBqy7_qJ-dVo3VWE';
+const CF_INCENTIVE_SHEETS = ['Incentive', 'Detail_Incentive', 'Incentive Smallware', 'Detail_Smallware'];
 
 function cfConfig_() {
   const props = PropertiesService.getScriptProperties();
@@ -78,7 +81,7 @@ function cfSourceRevision_() {
     Utilities.DigestAlgorithm.MD5, JSON.stringify(empRate)));
   return [
     DriveApp.getFileById(COMMISSION_EXCEL_ID).getLastUpdated().getTime(),
-    DriveApp.getFileById(INCENTIVE_EXCEL_ID).getLastUpdated().getTime(),
+    DriveApp.getFileById(CF_INCENTIVE_EXCEL_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(BILL_SPREADSHEET_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(COMMISSION_HISTORY_ID).getLastUpdated().getTime(),
     empRateHash,
@@ -114,8 +117,9 @@ function cfPushSnapshot_(force) {
 function cfBuildSnapshot_() {
   const excel = {};
   [SHEET_REPORT, SHEET_DETAIL, SHEET_OVERDUE].forEach(name => { excel[name] = commissionExcelRows_(name); });
+  const incentiveBook = readDashboardWorkbook_(DriveApp.getFileById(CF_INCENTIVE_EXCEL_ID));
   const incentive = {};
-  INCENTIVE_SHEETS.forEach(name => { incentive[name] = incentiveExcelRows_(name); });
+  CF_INCENTIVE_SHEETS.forEach(name => { incentive[name] = commissionExcelRows_(name, Infinity, incentiveBook); });
 
   const historySheet = SpreadsheetApp.openById(COMMISSION_HISTORY_ID).getSheetByName('Commission_History');
   return {
@@ -124,17 +128,19 @@ function cfBuildSnapshot_() {
     tz: Session.getScriptTimeZone(),
     excel,
     incentive,
+    incentiveFileId: CF_INCENTIVE_EXCEL_ID,
     sheets: {
       EmpRate: getOrCreateEmpRateSheet().getDataRange().getValues(),
-      Bills: cfBillsForOverdue_(excel[SHEET_OVERDUE]),
+      Bills: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_SHEET_NAME),
+      BillsArchive: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_ARCHIVE_SHEET_NAME),
       Commission_History: historySheet ? historySheet.getDataRange().getDisplayValues() : []
     }
   };
 }
 
 // Delivery dates are only looked up for Overdue bills: keep docuno (B), company (E)
-// and senddate_actual (U) for those bills only.
-function cfBillsForOverdue_(overdueRows) {
+// and senddate_actual (U) for those bills only, from Bills or its Archive sheet.
+function cfBillsForOverdue_(overdueRows, sheetName) {
   const headers = (overdueRows[0] || []).map(h => String(h).trim());
   const docIdx = headers.indexOf('DocuNo');
   const wanted = new Set();
@@ -142,7 +148,7 @@ function cfBillsForOverdue_(overdueRows) {
     const docNo = row && normalizeDocNo(row[docIdx]);
     if (docNo) wanted.add(docNo);
   });
-  const sheet = SpreadsheetApp.openById(BILL_SPREADSHEET_ID).getSheetByName(BILL_SHEET_NAME);
+  const sheet = SpreadsheetApp.openById(BILL_SPREADSHEET_ID).getSheetByName(sheetName);
   if (!sheet || sheet.getLastRow() < 2) return [];
   return sheet.getRange(2, 2, sheet.getLastRow() - 1, 20).getValues()
     .filter(row => wanted.has(normalizeDocNo(row[0])) && row[19] !== '' && row[19] !== null)

@@ -222,85 +222,6 @@ button{cursor:pointer}
 :is(#page-salesupport,#page-technician) .ss-filters{margin-bottom:12px}
 :is(#page-salesupport,#page-technician) .ss-filters .toolbar{border-bottom:0}
 #page-technician{max-width:1240px;margin-inline:auto}
-#page-incentive{height:100%;min-height:0}
-#page-incentive .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
-#page-incentive .kpi-card{padding:15px 18px;min-height:96px}
-#page-incentive .kpi-card:nth-child(1){border-left-color:var(--red)}
-#page-incentive .kpi-card:nth-child(2){border-left-color:var(--accent)}
-#page-incentive .kpi-card:nth-child(3){border-left-color:var(--green)}
-#page-incentive .kpi-value{font-size:27px}
-.inc-layout{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1fr);gap:12px;height:calc(100vh - 218px);min-height:440px}
-.inc-layout.with-bill{grid-template-columns:minmax(0,.86fr) minmax(0,1fr) minmax(0,1.02fr)}
-.inc-layout:not(.with-bill) #incBillPanel{display:none}
-.inc-panel{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.inc-toolbar{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--border);flex:0 0 auto}
-.inc-toolbar-title{font-size:13px;font-weight:700;white-space:nowrap}
-.inc-toolbar .filter-select{width:112px;flex:0 0 auto}
-.inc-toolbar .search-input{min-width:0;flex:1}
-.inc-toolbar-hint{font-size:11.5px;color:var(--muted);white-space:nowrap}
-.inc-refresh{padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--radius);background:transparent;color:var(--blue);font-weight:700;white-space:nowrap}
-.inc-refresh:hover{border-color:var(--blue)}
-.inc-scroll{overflow:auto;min-height:0;flex:1}
-.inc-table{width:100%;border-collapse:collapse}
-.inc-table th,.inc-table td{height:37px;padding:7px 9px;border-bottom:1px solid var(--border-light);white-space:nowrap;text-align:left}
-.inc-table th{position:sticky;top:0;background:var(--surface);z-index:2;color:var(--text-secondary);font-size:11.5px;font-weight:700}
-.inc-table tfoot th{top:auto;bottom:0;border-top:1px solid var(--border);border-bottom:0}
-.inc-table .num{text-align:right;font-variant-numeric:tabular-nums}
-.inc-table .wrap{white-space:normal;min-width:150px}
-.inc-amount{color:var(--green-dark);font-weight:700}
-#incEmpTable tbody tr.active{background:rgba(59,130,246,.09)}
-.inc-pill{min-width:76px;padding:4px 8px;border:1px solid rgba(59,130,246,.35);border-radius:6px;background:transparent;color:var(--blue);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
-.inc-pill:hover{background:rgba(59,130,246,.08)}
-.inc-pill.active{border:1.5px solid var(--text);color:var(--text);font-weight:700}
-.inc-nil{color:var(--muted)}
-.inc-detail-head{display:flex;align-items:center;gap:8px;min-height:49px;padding:9px 12px;border-bottom:1px solid var(--border);flex:0 0 auto}
-.inc-detail-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.inc-detail-type{white-space:nowrap;color:var(--text-secondary)}
-.inc-icon-btn,.inc-back-btn{flex:0 0 auto;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--blue);font-weight:600;cursor:pointer}
-.inc-icon-btn{width:30px;height:28px}
-.inc-back-btn{padding:5px 9px}
-.inc-icon-btn:hover,.inc-back-btn:hover{border-color:var(--blue);background:rgba(59,130,246,.08)}
-.inc-detail-body{min-height:0;overflow:auto;flex:1;padding:10px}
-.inc-empty{display:grid;place-items:center;min-height:220px;padding:20px;text-align:center;color:var(--muted)}
-.inc-empty-icon{display:block;font-size:28px;margin-bottom:7px;opacity:.55}
-.inc-card{border:1px solid var(--border);border-radius:9px;margin-bottom:12px;overflow:hidden}
-.inc-card:last-child{margin-bottom:0}
-.inc-card-head{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border)}
-.inc-card-head .search-input{min-width:0;flex:1}
-.inc-period-chip{flex:0 0 auto;padding:4px 10px;border:1.5px solid var(--green);border-radius:999px;color:var(--green-dark);font-size:11.5px;font-weight:700;white-space:nowrap}
-.inc-card-amount{font-weight:700;white-space:nowrap}
-.inc-card-count{color:var(--text-secondary);white-space:nowrap}
-.inc-card-sub{padding:9px 11px 0;font-size:12px;color:var(--text-secondary);line-height:1.6}
-.inc-remark{padding:3px 11px 9px;font-size:12px}
-.inc-remark summary{cursor:pointer;color:var(--blue);font-weight:600;list-style:none}
-.inc-remark summary::-webkit-details-marker{display:none}
-.inc-remark summary::before{content:'▶';display:inline-block;margin-right:6px;font-size:9px;transition:transform .15s}
-.inc-remark[open] summary::before{transform:rotate(90deg)}
-.inc-remark div{margin-top:5px;padding:7px 9px;border-left:3px solid var(--border);white-space:pre-wrap;color:var(--text-secondary)}
-.inc-card-table{max-height:330px;overflow:auto;border-top:1px solid var(--border)}
-.inc-card-table tbody tr.click{cursor:pointer}
-.inc-card-table tbody tr.click:hover{background:rgba(59,130,246,.06)}
-.inc-card-table tbody tr.active{background:rgba(59,130,246,.13);box-shadow:inset 0 0 0 1.5px rgba(59,130,246,.6)}
-.inc-link{color:var(--blue)}
-.inc-tag{display:inline-flex;margin-left:6px;padding:1px 6px;border-radius:999px;background:rgba(239,68,68,.12);color:var(--red);font-size:10.5px;font-weight:700}
-.inc-bill-meta{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 8px;margin:0;padding:2px 0 12px}
-.inc-bill-meta div{min-width:0}
-.inc-bill-meta dt{font-size:11px;color:var(--muted);margin-bottom:3px}
-.inc-bill-meta dd{margin:0;min-height:30px;padding:6px 7px;border:1px solid var(--border);border-radius:6px;font-weight:700;font-size:12px;overflow-wrap:anywhere}
-.inc-section-title{margin:0 -10px;padding:10px 12px;border-block:1px solid var(--border);font-weight:700;background:rgba(59,130,246,.04)}
-.inc-items{margin:0 -10px}
-.inc-items .inc-table td,.inc-items .inc-table th{white-space:normal;height:auto;font-size:12px}
-.inc-status{display:inline-flex;padding:2px 8px;border-radius:999px;border:1px solid rgba(16,185,129,.4);background:rgba(16,185,129,.12);color:var(--green-dark);font-size:10.5px;font-weight:700;white-space:nowrap}
-.inc-status.off{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.1);color:var(--red)}
-.inc-bill-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:4px}
-.inc-bill-total{text-align:right}
-.inc-bill-total span{display:block;color:var(--muted);font-size:10.5px;margin-bottom:3px}
-.inc-bill-total strong{display:block;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-variant-numeric:tabular-nums}
-.inc-bill-total.eligible span,.inc-bill-total.eligible strong{color:var(--green-dark)}
-.inc-bill-total.eligible strong{border-color:rgba(16,185,129,.45)}
-@media(max-width:1400px){.inc-layout.with-bill{grid-template-columns:minmax(0,.86fr) minmax(0,1fr);grid-template-rows:calc(100vh - 218px) auto;height:auto}.inc-layout.with-bill #incBillPanel{grid-column:1/-1;max-height:none}.inc-layout.with-bill #incBillPanel .inc-detail-body{overflow:visible}}
-@media(max-width:1050px){#page-incentive{height:auto}.inc-layout,.inc-layout.with-bill{grid-template-columns:1fr;grid-template-rows:none;height:auto}.inc-panel{max-height:680px}.inc-layout.with-bill #incBillPanel{grid-column:auto}.inc-bill-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){#page-incentive .kpi-row{grid-template-columns:1fr}.inc-toolbar{flex-wrap:wrap}.inc-toolbar-hint{display:none}.inc-card-head{flex-wrap:wrap}}
 #techCards,.tech-quarter{display:grid;gap:12px;min-width:0}
 .tech-overview,.tech-aligned-card{
   border:1px solid var(--border);border-radius:var(--radius-lg);background:#fff;box-shadow:var(--shadow-sm);min-width:0
@@ -528,7 +449,7 @@ tbody tr:last-child td{border-bottom:none}
 .dt-item-scroll td:nth-child(3){white-space:normal;min-width:140px}
 @media(max-width:1000px){.dt-layout.dt-open{grid-template-columns:minmax(0,1fr)}}
 
-.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;letter-spacing:.2px}
 .badge-paid{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
 .badge-unpaid{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
 .badge-pending{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
@@ -961,8 +882,9 @@ tr.row-modified:hover{background:#fef9c3!important}
       <span class="topbar-date" id="topbarDate"></span>
     </div>
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('commission')" id="tab-commission"><span>💰</span> Commission</button>
-      <button class="tab-btn" onclick="switchTab('incentive')" id="tab-incentive" style="display:none">Incentive</button>
+      <button class="tab-btn active" onclick="switchTab('income')" id="tab-income">สรุปรายได้</button>
+      <button class="tab-btn" onclick="switchTab('commission')" id="tab-commission">Commission</button>
+      <button class="tab-btn" onclick="switchTab('incentive')" id="tab-incentive">Incentive</button>
       <button class="tab-btn" onclick="switchTab('overdue')" id="tab-overdue">Overdue</button>
       <button class="tab-btn" onclick="switchTab('salesupport')" id="tab-salesupport" style="display:none"><span>🤝</span> Sale Support</button>
       <button class="tab-btn" type="button" onclick="switchTab('technician')" id="tab-technician" style="display:none">Technician</button>
@@ -1052,12 +974,114 @@ tr.row-modified:hover{background:#fef9c3!important}
   <div class="content">
 
     <!-- Commission Tab -->
+<section id="page-incentive" style="display:none">
+<style>
+#incCards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#incWorkspace .panel{margin-bottom:14px;display:block}
+#incWorkspace .toolbar{flex-wrap:wrap;gap:10px}
+#incWorkspace button{cursor:pointer;font:inherit;font-weight:600;color:var(--blue);background:transparent;border:1px solid var(--border);border-radius:7px;padding:5px 10px}
+#incWorkspace button:hover,#incWorkspace button.selected{color:var(--text);background:var(--bg);border-color:var(--blue)}
+.incScroll{overflow:auto;max-height:43vh}
+.incScroll td.num,.incScroll th.num{text-align:right;font-variant-numeric:tabular-nums}
+.incScroll td.rem{white-space:pre-wrap;min-width:280px;max-width:420px}
+@media(min-width:981px){#incLayout.dt-open{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+#incInfo:empty{display:none}
+#incInfo{padding:4px;font-size:12px;color:var(--text-secondary)}
+#incLayout .incScroll table{min-width:0}
+#incLayout :is(th,td){padding:7px 6px;font-size:12px;letter-spacing:0}
+#incLayout th,#incLayout td.incNote,#incLayout small,#incGrid td:nth-child(2),#incLayout td.incWrap{white-space:normal;overflow-wrap:anywhere}
+#incLayout small,.incNote{display:block;color:var(--text-secondary);font-size:11px;line-height:1.5}
+#incLayout td.incNote{display:table-cell;background:var(--bg);padding:6px 10px}
+#incLayout small{max-width:175px}
+#incLayout .toolbar{padding:10px;gap:7px}
+#incLayout input{min-width:110px;flex:1;width:150px;padding:7px}
+#incLayout button{padding:4px 6px}
+#incGrid{max-height:65vh}
+#incGrid tr:has(.selected){background:var(--bg)}
+#incDetail:empty{display:none}
+
+#incBill:empty{display:none}
+#incGroups{overflow:auto;max-height:66vh}
+#incGroups .incScroll{max-height:34vh}
+.incPeriodBox{margin:8px;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.incBadge{color:var(--green-dark);background:var(--bg);border:1px solid currentColor;border-radius:12px;padding:3px 8px}
+.incMeta{font-size:12px;color:var(--text-secondary);padding:6px 10px;overflow-wrap:anywhere}
+#incGroups tfoot{position:sticky;bottom:0;background:var(--surface);font-weight:700}
+#incGroups tr.incClickable{cursor:pointer}
+#incGroups tr.incClickable td:first-child{color:var(--blue)}
+#incGroups tr.incClickable:is(:hover,:focus-visible,.selected){outline:1px solid var(--blue);outline-offset:-1px}
+#incGroups tr.selected{background:var(--bg)}
+.incFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;padding:12px;font-size:12px;color:var(--text-secondary)}
+.incFields b{display:block;background:var(--bg);border:1px solid var(--border);padding:6px;color:var(--text);border-radius:5px;overflow-wrap:anywhere}
+#incBill td.incWrap:nth-child(3){min-width:96px}
+#incGrid td:nth-child(2){min-width:75px}
+#incLayout.bill-open :is(th,td){padding:6px 4px}
+#incLayout.bill-open #incGrid button{padding:4px 2px}
+@media(min-width:981px){#incLayout.dt-open.bill-open{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr) minmax(0,1.18fr)}}
+@media(max-width:980px){#incLayout.dt-open{grid-template-columns:minmax(0,1fr)}#incLayout.dt-open #incGrid{max-height:28vh}}
+
+</style>
+<div id="incWorkspace"><div class="kpi-row" id="incCards"></div><div id="incLayout" class="dt-layout">
+<div class="panel">
+<div class="toolbar"><strong id="incHeading">Incentive</strong>
+<select class="filter-select" id="incPeriod" aria-label="งวดจ่ายจริง" onchange="incRender()"></select>
+<input class="search-input" id="incQuery" placeholder="รหัสหรือชื่อพนักงาน" oninput="incRender()">
+<button onclick="incLoad()">รีเฟรช</button><span id="incInfo" role="status"></span></div>
+<div class="incScroll" id="incGrid"></div></div>
+<div id="incDetail"></div><div id="incBill"></div></div></div>
+</section>
+
+<section id="page-income" style="display:none">
+<style>
+.topbar .tabs{overflow-x:auto;min-width:0;scrollbar-width:thin}
+.topbar .tab-btn{padding:7px 10px}
+@media(max-width:1550px){.topbar{height:auto;flex-wrap:wrap;padding:7px 14px;gap:5px}.topbar .tabs{order:3;width:100%}}
+#incomeCards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+#page-income .toolbar{flex-wrap:wrap;gap:10px}
+#page-income .search-input{width:220px;padding:7px 10px}
+#incomeStatus{font-size:12px;color:var(--text-secondary);padding:9px 14px}
+#incomeGrid{overflow:auto;max-height:62vh}
+#incomeGrid :is(th,td){padding:9px 10px}
+#incomeGrid .num{text-align:right;font-variant-numeric:tabular-nums}
+#incomeGrid td:last-child{font-weight:700;color:var(--green-dark)}
+#incomeGrid tfoot{position:sticky;bottom:0;background:var(--surface);font-weight:700}
+#incWorkspace .incPeriodBox{margin:10px;border-radius:12px}
+#incWorkspace .incPeriodBox .toolbar,#incWorkspace .incFields{background:var(--bg)}
+#incWorkspace .incMeta{padding:9px 12px;line-height:1.65;border-bottom:1px solid var(--border)}
+#incWorkspace .incMeta details{margin-top:4px}
+#incWorkspace summary{cursor:pointer;color:var(--blue);font-weight:600}
+#incWorkspace .incScroll td{font-variant-numeric:tabular-nums}
+#incWorkspace .incScroll tr{transition:background-color .14s ease}
+#incWorkspace .incScroll tbody tr:hover,#incWorkspace .incClickable.selected{background:color-mix(in srgb,var(--blue) 10%,var(--surface))}
+#incWorkspace .incBadge{font-size:12px;padding:4px 9px}
+#incWorkspace .incClickable.selected td:first-child{font-weight:700}
+#incWorkspace #incGroups tfoot td{border-top:1px solid var(--border);padding:9px 6px}
+#incWorkspace #incGroups .incScroll{max-height:40vh;scrollbar-gutter:stable}
+#incWorkspace #incBill .incScroll{max-height:36vh}
+#incWorkspace #incGrid button{font-variant-numeric:tabular-nums}
+#incWorkspace #incGrid td:last-child{color:var(--green-dark)}
+@keyframes incReveal{from{opacity:.5;transform:translateX(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){#incDetail>.panel,#incBill>.panel,.incPeriodBox{animation:incReveal .16s ease-out}}
+@media(min-width:981px) and (max-width:1500px){
+ #incLayout.dt-open.bill-open{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+ #incLayout.bill-open>#incDetail{grid-row:1;grid-column:1}
+ #incLayout.bill-open>#incBill{grid-row:1;grid-column:2}
+ #incLayout.bill-open>.panel:first-child{grid-column:1/-1;grid-row:2}
+}
+</style>
+<div id="incomeCards" class="kpi-row"></div>
+<div class="panel"><div class="toolbar"><strong>สรุปรายได้รายคน (บาท)</strong>
+<select id="incomePeriod" class="filter-select" aria-label="งวด" onchange="incomeRender()"></select>
+<input id="incomeQuery" class="search-input" placeholder="รหัส ชื่อ หรือตำแหน่ง" oninput="incomeRender()">
+<button type="button" class="filter-select" onclick="incomeLoad(true)">รีเฟรช</button></div>
+<div id="incomeStatus" role="status"></div><div id="incomeGrid"></div></div>
+</section>
     <div id="page-commission">
       <div class="kpi-row">
         <div class="kpi-card"><div class="kpi-label">ยอดสุทธิรวม</div><div class="kpi-value" id="kc0">—</div><div class="kpi-sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub" id="kc1sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub" id="kc2sub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div><div class="kpi-sub" id="kc3or" style="display:none"></div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (COM)</div><div class="kpi-value" id="kc1">—</div><div class="kpi-sub" id="kc1Sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">จำนวนเงิน (OR)</div><div class="kpi-value" id="kc2">—</div><div class="kpi-sub" id="kc2Sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">UNPAID</div><div class="kpi-value" id="kc3">—</div><div class="kpi-sub" id="kc3Sub" hidden></div></div>
       </div>
       <div class="dt-layout" id="comLayout">
         <div class="panel" id="comSummaryPanel">
@@ -1085,10 +1109,11 @@ tr.row-modified:hover{background:#fef9c3!important}
                 </div>
               </div>
             </div>
-            <select class="filter-select" id="comStatus" onchange="renderCommission()">
+            <select class="filter-select" id="comStatus" onchange="renderCommission();updateCommissionExportButtons()">
               <option value="">ทุกสถานะ</option><option>PAID</option><option>UNPAID</option>
             </select>
             <button class="btn-export" onclick="exportCommission()">Export ยอดสรุป</button>
+            <button class="btn-export" onclick="exportCommissionBranch(this)" title="ตามสาขาและงวดที่เลือก ทุกคนตามสิทธิ์ เลือกทุกสถานะจะส่งออกเฉพาะ PAID">Export ทั้งสาขา</button>
             <button class="btn-refresh" onclick="loadCommission()" title="Refresh">↻</button>
           </div>
           <div class="table-scroll">
@@ -1160,41 +1185,7 @@ tr.row-modified:hover{background:#fef9c3!important}
       </div>
     </div>
 
-    <!-- Incentive Tab -->
-    <div id="page-incentive" style="display:none">
-      <div class="kpi-row">
-        <div class="kpi-card"><div class="kpi-label">Incentive ตามยอดขาย</div><div class="kpi-value" id="incSalesKpi">—</div><div class="kpi-sub" id="incSalesSub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">Incentive Smallware</div><div class="kpi-value" id="incSmallKpi">—</div><div class="kpi-sub" id="incSmallSub">Smallware</div></div>
-        <div class="kpi-card"><div class="kpi-label">รวม Incentive</div><div class="kpi-value" id="incTotalKpi">—</div><div class="kpi-sub" id="incCountSub">0 คน</div></div>
-      </div>
-      <div class="inc-layout" id="incLayout">
-        <section class="panel inc-panel" aria-label="สรุป Incentive">
-          <div class="inc-toolbar">
-            <span class="inc-toolbar-title">Incentive</span>
-            <select class="filter-select" id="incPeriod" aria-label="งวดจ่ายจริง" onchange="renderIncentive()"><option value="">ทุกงวด</option></select>
-            <input class="search-input" type="search" id="incSearch" aria-label="ค้นหาพนักงาน" placeholder="รหัสหรือชื่อพนักงาน" oninput="renderIncentive()"/>
-            <button type="button" class="inc-refresh" onclick="loadIncentive()">รีเฟรช</button>
-            <span class="inc-toolbar-hint">เลือกยอดเงินเพื่อดูบิล</span>
-          </div>
-          <div class="inc-scroll">
-            <table class="inc-table" id="incEmpTable">
-              <thead><tr><th>รหัสพนักงาน</th><th>ชื่อพนักงาน</th><th>งวดจ่ายจริง</th><th class="num">ตามยอดขาย</th><th class="num">Smallware</th><th class="num">รวม Incentive</th></tr></thead>
-              <tbody id="incBody"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="panel inc-panel" id="incDetailPanel">
-          <div class="inc-detail-head" id="incDetailHead"><span class="inc-detail-title">รายละเอียด Incentive</span></div>
-          <div class="inc-detail-body" id="incDetailBody"><div class="inc-empty"><div><span class="inc-empty-icon">☝</span>เลือกยอดเงินในตารางเพื่อดูบิล</div></div></div>
-        </section>
-        <section class="panel inc-panel" id="incBillPanel">
-          <div class="inc-detail-head" id="incBillHead"></div>
-          <div class="inc-detail-body" id="incBillBody"></div>
-        </section>
-      </div>
-    </div>
-
-<!-- Overdue Tab -->
+    <!-- Overdue Tab -->
     <div id="page-overdue" style="display:none">
       <h1 class="od-title">Overdue</h1>
       <div class="panel">
@@ -1333,11 +1324,7 @@ let exportCfg = null;
 let remindPasswordChange = false;
 let passwordChanged = true;
 
-const data  = { com:null, inc:null, od:null, ss:null, tech:null };
-let selectedIncentiveKey='';
-let selectedSmallwareBillKey='';
-let incCardSearch={};
-let incentiveDetailType='sales';
+const data  = { com:null, od:null, ss:null, tech:null };
 const technicianSources=new Map();
 const tabReads=new Set();
 let requestedTab='';
@@ -1360,7 +1347,7 @@ const msState = { com: new Set() }; // ค่าตัวกรองที่�
 const msDraft = { com: new Set() }; // ค่าที่กำลังเลือกใน dropdown
 const msEmpLists = { com: [] };
 
-// ─── วันที่ส่งของจาก Bills sheet (docuNo/company -> dd/mm/yyyy) ────
+// ─── วันที่ส่งของจาก Bills และ Archive (docuNo/company -> dd/mm/yyyy) ────
 let delivDateMap = {};
 
 const fmt  = (n,decimals=2) => (n==null||n==='') ? '—' : Number(n).toLocaleString('th-TH',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
@@ -1394,8 +1381,9 @@ function setTabVisible(tab, visible){
 function applyRoleVisibility(){
   const fullAccess = isAdmin || isApprover || canSeeAll;
 
+  setTabVisible('income',fullAccess||!isAccount);
+  setTabVisible('incentive', fullAccess || !isAccount);
   setTabVisible('commission', fullAccess || !isAccount);
-  setTabVisible('incentive', loginType==='approver');
   setTabVisible('overdue', true);
   setTabVisible('salesupport', loginType==='approver');
   setTabVisible('technician', loginType==='approver');
@@ -1403,7 +1391,7 @@ function applyRoleVisibility(){
 
 function getInitialTab(){
   if(isAccount) return 'overdue';
-  return 'commission';
+  return 'income';
 }
 
 // ─── Login ────────────────────────────────────────────────────
@@ -1468,15 +1456,12 @@ function doLogin(){
       const token=commissionSessionToken;
       const displayDataUpdate=dt=>{
         if(token!==commissionSessionToken)return;
-        document.getElementById('topbarDate').textContent=dt?'ข้อมูล ณ: '+dt:'';
+        commissionStamp=dt||'';dashboardStamp();
       };
       if(res.updatedAt==null)google.script.run.withSuccessHandler(displayDataUpdate).getDataUpdate();
       else displayDataUpdate(res.updatedAt);
-      if(initialTab==='commission'){
+      if(initialTab==='income'){
         setTimeout(()=>{if(token===commissionSessionToken&&!data.od)loadOverdue(true);},150);
-      }
-      if(loginType==='approver'){
-        setTimeout(()=>{if(token===commissionSessionToken&&!data.ss)loadSaleSupport(true);},500);
       }
       if(remindPasswordChange){
         setTimeout(()=>{if(token===commissionSessionToken)openPasswordReminder();},350);
@@ -1638,23 +1623,21 @@ function submitResetPassword(){
 }
 
 function logout(){
+  incReset();incomeClear();incSummaryRequest=null;incBillCache.clear();commissionStamp='';incomeEl('Period').replaceChildren();incomeEl('Query').value='';
   if(commissionSessionToken) google.script.run.endCommissionSession(commissionSessionToken);
   commissionSessionToken='';
   currentUser=null;isApprover=false;isAdmin=false;isAccount=false;canSeeAll=false;loginType='';
   remindPasswordChange=false;passwordChanged=true;
   delivDateMap={};
   closePasswordReminder();
-  data.com=data.inc=data.od=data.ss=data.tech=null;
-  selectedIncentiveKey='';
-  selectedSmallwareBillKey='';incCardSearch={};
-  incentiveDetailType='sales';
+  data.com=data.od=data.ss=data.tech=null;
   technicianSources.clear();
   requestedTab='';
   tabReads.forEach(tab=>document.getElementById('tab-'+tab).removeAttribute('aria-busy'));
   tabReads.clear();
   manualPeriodFilters.clear();
   clearCommissionBillCache();
-  ['comBody','incBody','apBody','ssPoolCards','techCards'].forEach(id=>{
+  ['comBody','apBody','ssPoolCards','techCards'].forEach(id=>{
     document.getElementById(id).textContent='';
   });
   clearCommissionBreakdown();
@@ -1678,31 +1661,312 @@ function logout(){
   clearApproveFilters();
   setTabVisible('salesupport',false);
   setTabVisible('technician',false);
-  setTabVisible('incentive',false);
 }
 
 document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 document.getElementById('loginEmpId').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 
 // ─── Tab Switch ───────────────────────────────────────────────
+let incData=null, incRows=[], incSeq=0;
+const incEl=id=>document.getElementById('inc'+id);
+const incMoney=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let incomeRows=null,incomeSeq=0,commissionStamp='';
+const incomeEl=k=>document.getElementById('income'+k);
+function dashboardStamp(){
+  let stamp=commissionStamp;
+  if(requestedTab==='income')stamp='';
+  if(requestedTab==='incentive')stamp=incData?incStamp(incData.step):'—';
+  document.getElementById('topbarDate').textContent=stamp?'ข้อมูล ณ '+stamp:'';
+}
+const incBillCache=new Map();
+let incSummaryRequest=null;
+function incFetch(token,refresh=false){
+  if(refresh){incSummaryRequest=null;incBillCache.clear();}
+  if(!incSummaryRequest){
+    const task=new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getIncentiveData(token));
+    incSummaryRequest=task;
+    task.catch(()=>{if(task===incSummaryRequest)incSummaryRequest=null;});
+  }
+  return incSummaryRequest;
+}
+function incFetchDocs(token,kind,id,p){
+  const key=JSON.stringify([token,kind,id,p]);
+  if(incBillCache.has(key))return incBillCache.get(key);
+  const task=new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getIncentiveData(token,kind,id,p));
+  incBillCache.set(key,task);
+  task.catch(()=>{if(incBillCache.get(key)===task)incBillCache.delete(key);});
+  if(incBillCache.size>20)incBillCache.delete(incBillCache.keys().next().value);
+  return task;
+}
+function incActivate(){
+  dashboardStamp();
+  if(!incData)incLoad(false);
+  else incPrepare(incEl('Period').options.length?incEl('Period').value:undefined);
+}
+function incPrepare(old){
+  const periods=[...new Set([...incData.step,...incData.small].map(r=>r.งวดจ่ายจริง))].sort().reverse();
+  const select=incEl('Period');
+  select.innerHTML='<option value="">ทุกงวดจ่ายจริง</option>';
+  periods.forEach(p=>select.add(new Option(p,p)));
+  const target=old??getDefaultCommissionPeriod();
+  select.value=target===''?'':periods.includes(target)?target:periods[0]||'';
+  dashboardStamp();incRender();
+}
+function incomeBuild(com,inc,ss,tech,positions={}){
+  const groups=new Map();
+  function person(code,name,p){
+    const raw=String(code??'').trim();
+    if(!raw||!p||['BB','BB-TECHNICIAN'].includes(raw.toUpperCase()))return null;
+    const id=/^\d+$/.test(raw)?raw.padStart(7,'0'):raw;
+    const k=p+'|'+id;
+    if(!groups.has(k))groups.set(k,{id,name,p,com:0,or:0,step:0,small:0,support:0,dealer:0,tech:0,pending:new Set()});
+    const row=groups.get(k);
+    if(!row.name)row.name=name;
+    return row;
+  }
+  for(const c of com.rows){
+    if(c.paidStatus!=='PAID'||(!incNum(c.totalComm)&&!incNum(c.totalOr)))continue;
+    const r=person(c.empId||c.empCode,c.empName,c.period);
+    if(r){r.com+=incNum(c.totalComm);r.or+=incNum(c.totalOr);}
+  }
+  for(const kind of ['step','small'])for(const item of inc[kind]){
+    const r=person(item.รหัสพนักงาน,item.ชื่อพนักงาน,item.งวดจ่ายจริง);
+    if(r)r[kind]+=incNum(item.IncentAmntPaid);
+  }
+  function payout(item,key){
+    const r=person(item.empCode,item.empName,item.period);
+    if(!r)return;
+    if(item.needsRefresh||item.payableAmount==null)r.pending.add(key);
+    else r[key]+=incNum(item.payableAmount);
+  }
+  for(const item of ss?.employees||[])payout(item,/dealer/i.test(item.type)?'dealer':'support');
+  for(const item of tech?.rows||[])payout(item,'tech');
+  return [...groups.values()].map(r=>{
+    const com=r.com+r.support+r.dealer+r.tech;
+    return {...r,position:positions[r.p+'|'+r.id]||'—',com,total:com+r.or+r.step+r.small};
+  })
+    .sort((a,b)=>b.p.localeCompare(a.p)||b.total-a.total||a.id.localeCompare(b.id));
+}
+function incomeClear(){
+  incomeSeq++;incomeRows=null;
+  for(const id of ['Grid','Cards','Status'])incomeEl(id).textContent='';
+}
+async function incomeLoad(refresh=false){
+  incomeClear();
+  const seq=incomeSeq,token=commissionSessionToken,extended=loginType==='approver';
+  const active=()=>seq===incomeSeq&&token===commissionSessionToken;
+  incomeEl('Status').textContent='กำลังรวบรวมรายได้…';
+  const read=fn=>new Promise((resolve,reject)=>fn(google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)));
+  try{
+    const summaryRequest=incFetch(token,refresh);
+    const [com,inc,history]=await Promise.all([
+      !refresh&&data.com?data.com:read(run=>run.getCommissionData(token,true)),
+      summaryRequest,
+      read(run=>run.getIncomeHistory(token))
+    ]);
+    if(!active())return;
+    if(refresh)applyCommissionFresh(com);
+    if(requestedTab!=='incentive'&&incSummaryRequest===summaryRequest)incData=inc;
+    incomeRows=incomeBuild(com,inc,history.ss,history.tech,history.positions);
+    const periods=[...new Set(incomeRows.map(r=>r.p))],select=incomeEl('Period');
+    const target=select.options.length?select.value:getDefaultCommissionPeriod();
+    select.replaceChildren(new Option('ทุกงวด',''),...periods.map(p=>new Option(p,p)));
+    select.value=target===''?'':periods.includes(target)?target:periods[0]||'';
+    incomeRender();
+  }catch(e){if(active())incomeEl('Status').textContent='โหลดข้อมูลไม่ครบ กรุณากดรีเฟรช · '+(e.message||String(e));}
+}
+function incomeRender(){
+  if(!incomeRows)return;
+  const p=incomeEl('Period').value,q=incomeEl('Query').value.trim().toLowerCase(),extended=loginType==='approver';
+  const rows=incomeRows.filter(r=>(!p||r.p===p)&&(r.id+' '+r.name+' '+r.position).toLowerCase().includes(q));
+  const cols=[['com','COM'],['or','OR'],['step','Incentive ตามยอดขาย'],['small','Smallware']];
+
+  cols.push(['total','รวมรายได้']);
+  const sum=k=>rows.reduce((s,r)=>s+r[k],0);
+  const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:3});
+  const pending=rows.some(r=>r.pending.size);
+  incomeEl('Status').textContent='COM และ OR เฉพาะ PAID · Incentive ตามงวดจ่ายจริง'+(extended?' · COM รวมส่วนแบ่ง Support และยอดช่างของงวด (ช่างจ่ายรายไตรมาส)':'')+(pending?' · * รวมเฉพาะยอดที่มีข้อมูล ยังมีรายการรอคำนวณ':'');
+  const cards=[['พนักงาน',new Set(rows.map(r=>r.id)).size+' คน'],['COM + OR',fmt(sum('com')+sum('or'))],['Incentive ทั้งสองประเภท',fmt(sum('step')+sum('small'))],['รวมรายได้',fmt(sum('total'))+(pending?' *':'')]];
+  incomeEl('Cards').innerHTML=cards.map(([label,n])=>'<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+n+'</div></div>').join('');
+  const amounts=r=>cols.map(([k])=>'<td class="num">'+(r?.pending.has(k)?'รอคำนวณ':fmt(r?r[k]:sum(k)))+((k==='total'||k==='com')&&(r?r.pending.size:pending)?' *':'')+'</td>').join('');
+  incomeEl('Grid').innerHTML=rows.length?'<table><thead><tr><th>รหัสพนักงาน</th><th>ชื่อพนักงาน</th><th>ตำแหน่ง</th><th>งวด</th>'+cols.map(([,label])=>'<th class="num">'+label+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+incText(r.id)+'</td><td>'+incText(r.name)+'</td><td>'+incText(r.position)+'</td><td>'+incText(r.p)+'</td>'+amounts(r)+'</tr>').join('')+
+    '</tbody><tfoot><tr><td colspan="4">รวมตามตัวกรอง</td>'+amounts(null)+'</tr></tfoot></table>':'<div class="toolbar">ไม่พบรายได้ตามเงื่อนไข</div>';
+}
+
+const incLabels={step:'Incentive ตามยอดขาย',small:'Incentive Smallware'};
+function incClose(){
+  incBack(); incView=null;
+  incSeq++;
+  incEl('Layout').classList.remove('dt-open');
+  incEl('Detail').innerHTML='';
+  incEl('Grid').querySelectorAll('.selected').forEach(b=>b.classList.remove('selected'));
+}
+function incReset(){
+  incClose(); incData=null; incRows=[];
+  for(const id of ['Cards','Grid','Period','Info'])incEl(id).textContent='';
+  incEl('Query').value='';
+}
+function incLoad(refresh=true){
+  const old=incEl('Period').options.length?incEl('Period').value:undefined, token=commissionSessionToken;
+  incClose();
+  const seq=incSeq;
+  incData=null; incRows=[];incEl('Period').replaceChildren();dashboardStamp();
+  incEl('Grid').innerHTML=incEl('Cards').innerHTML='';
+  incEl('Info').textContent='กำลังอ่านข้อมูล Incentive…';
+  incFetch(token,refresh).then(res=>{
+    if(token!==commissionSessionToken||seq!==incSeq)return;
+    incData=res;
+    incPrepare(old);
+  }).catch(e=>{
+    if(token===commissionSessionToken&&seq===incSeq)incEl('Info').textContent=e.message||String(e);
+  });
+}
+function incRender(){
+  if(!incData)return;
+  incClose();
+  const period=incEl('Period').value, q=incEl('Query').value.trim().toLowerCase(), groups=new Map();
+  for(const kind of ['step','small'])for(const r of incData[kind]){
+    const p=r.งวดจ่ายจริง,id=r.รหัสพนักงาน,k=p+'|'+id;
+    if(period&&period!==p)continue;
+    if(!groups.has(k))groups.set(k,{p,id,name:r.ชื่อพนักงาน,step:[],small:[],a:0,b:0});
+    const row=groups.get(k);
+    row[kind].push(r);
+    row[kind==='step'?'a':'b']+=r.IncentAmntPaid;
+  }
+  incRows=[...groups.values()].filter(r=>(r.id+' '+r.name).toLowerCase().includes(q))
+    .sort((a,b)=>b.p.localeCompare(a.p)||a.id.localeCompare(b.id));
+  const a=incRows.reduce((s,r)=>s+r.a,0),b=incRows.reduce((s,r)=>s+r.b,0);
+  const cards=[[incLabels.step,a,'ล้านละ 5,000'],[incLabels.small,b,'Smallware'],['รวม Incentive',a+b,new Set(incRows.map(r=>r.id)).size+' คน']];
+  incEl('Cards').innerHTML=cards.map(([label,n,sub])=>`<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value">${incMoney(n)}</div><div class="kpi-sub">${sub}</div></div>`).join('');
+  incEl('Info').textContent=incRows.length?'เลือกยอดเงินเพื่อดูบิล':'ไม่พบข้อมูลตามเงื่อนไข';
+  incEl('Grid').innerHTML='<table><thead><tr><th>รหัสพนักงาน</th><th>ชื่อพนักงาน</th><th>งวดจ่ายจริง</th><th class="num">ตามยอดขาย</th><th class="num">Smallware</th><th class="num">รวม Incentive</th></tr></thead><tbody>'+
+    incRows.map((r,i)=>{
+      const cell=(kind,n)=>r[kind].length?`<button type="button" aria-label="${incLabels[kind]} ${incText(r.id)} ${incMoney(n)}" onclick="incOpen(${i},'${kind}',this)">${incMoney(n)}</button>`:'—';
+      return `<tr><td>${escHtml(r.id)}</td><td>${escHtml(r.name)}</td><td>${escHtml(r.p)}</td><td class="num">${cell('step',r.a)}</td><td class="num">${cell('small',r.b)}</td><td class="num"><strong>${incMoney(r.a+r.b)}</strong></td></tr>`;
+    }).join('')+'</tbody></table>';
+}
+function incStamp(rows){
+  let best='',max=-1;
+  for(const row of rows){
+    const s=String(row['Data Update']||'').trim();
+    if(!s)continue;
+    const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d+):(\d+)(?::(\d+))?)?/);
+    const t=m?Date.UTC(+m[3]-(+m[3]>2400?543:0),m[2]-1,+m[1],+m[4]||0,+m[5]||0,+m[6]||0):Date.parse(s);
+    if(t>max){best=s;max=t;}else if(!best)best=s;
+  }
+  return best||'—';
+}
+function incBills(rows,kind){
+  return kind==='small'?rows:rows.filter(r=>['บิลประกอบยอด','บิลประกอบยอดดึงคืน'].includes(String(r.ประเภทแถว||'').replace(/\s/g,'')));
+}
+let incView=null;
+const incText=v=>escHtml(String(v??''));
+const incNum=v=>Number(String(v??'').replace(/,/g,''))||0;
+const incSum=(rows,k)=>incMoney(rows.reduce((s,r)=>s+incNum(r[k]),0));
+const incRate=v=>v===''||v==null?'':Number.isFinite(+v)?(+v*100).toLocaleString('en-US',{maximumFractionDigits:4})+'%':incText(v);
+function incBack(){
+  incEl('Layout').classList.remove('bill-open');
+  incEl('Bill').innerHTML='';
+  incEl('Detail').querySelectorAll('.selected').forEach(b=>b.classList.remove('selected'));
+}
+function incGroup(summary,rows,small){
+  const groups=new Map();
+  function get(r){
+    const p=String(r.งวดยอดขาย||'ไม่ระบุ').trim();
+    if(!groups.has(p))groups.set(p,{p,summary:[],docs:new Map()});
+    return groups.get(p);
+  }
+  summary.forEach(r=>get(r).summary.push(r));
+  rows.forEach((r,i)=>{
+    const docs=get(r).docs,no=String((small?r.เลขที่บิล:r.DocuNo)||'').trim(),date=small?r.วันที่บิล:r.DocuDate;
+    const key=JSON.stringify([no,date,r.รหัสลูกค้า,r.สาขา,no?null:i]);
+    if(!docs.has(key))docs.set(key,{no,date,lines:[]});
+    docs.get(key).lines.push(r);
+  });
+  return [...groups.values()].sort((a,b)=>b.p.localeCompare(a.p)).map(g=>({...g,docs:[...g.docs.values()]}));
+}
+function incOpen(i,kind,button){
+  if(button.classList.contains('selected')){incClose();return;}
+  incClose();button.classList.add('selected');
+  incEl('Layout').classList.add('dt-open');
+  const seq=incSeq,token=commissionSessionToken,r=incRows[i],small=kind==='small';
+  incEl('Detail').innerHTML=`<div class="panel"><div class="toolbar"><button onclick="incClose()" aria-label="ปิดรายละเอียด">←</button><strong>${incText(r.id+' · '+r.name)} · งวดจ่าย ${incText(r.p)}</strong><span>${incLabels[kind]}</span></div><div id="incGroups" aria-live="polite"><div class="toolbar">กำลังโหลดรายการบิล…</div></div></div>`;
+  if(window.innerWidth<=980)incEl('Detail').scrollIntoView({block:'start',behavior:'smooth'});
+  const current=()=>seq===incSeq&&token===commissionSessionToken;
+  incFetchDocs(token,kind,r.id,r.p).then(rows=>{
+    if(!current())return;
+    const groups=incGroup(r[kind],incBills(rows,kind),small);
+    incView={groups,small,r};
+
+    incEl('Groups').innerHTML=groups.map((g,j)=>{
+      const notes=g.summary.map(s=>{
+        const detail=small?[s.รหัสลูกค้า,s.ชื่อลูกค้า,'ยอดขาย '+incMoney(incNum(s['ยอดขาย Smallware'])),'ชำระครบ '+(s.วันที่ชำระครบ||'—')]:
+          ['ยอดขาย '+incMoney(incNum(s.ยอดขาย)),'ชำระสะสม '+incMoney(incNum(s.ยอดชำระสะสมวันแตะเป้า)),'แตะเป้า '+(s.วันที่แตะเป้า||'—')];
+        return '<div class="incMeta">'+incText(detail.filter(Boolean).join(' · '))+(small?' · '+incRate(s['Incentive %']):'')+(s.Remark?'<details><summary>หมายเหตุการจ่าย</summary>'+incText(s.Remark)+'</details>':'')+'</div>';
+      }).join('');
+      return `<section class="incPeriodBox"><div class="toolbar"><b class="incBadge">งวดขาย ${incText(g.p)}</b><strong>Incentive ${g.summary.length?incSum(g.summary,'IncentAmntPaid'):'—'}</strong><span id="incCount${j}"></span><input class="search-input" placeholder="${small?'ค้นหาบิล ลูกค้า สินค้า':'ค้นหาเลขที่บิล'}" oninput="incList(${j},this.value)"></div>${notes}<div class="incScroll" id="incDocs${j}"></div></section>`;
+    }).join('');
+    groups.forEach((_,j)=>incList(j,''));
+  }).catch(e=>{if(current())incEl('Groups').textContent=e.message||String(e);});
+}
+function incList(j,query){
+  const {groups,small}=incView,g=groups[j],q=query.trim().toLowerCase();
+  const found=g.docs.map((d,i)=>({d,i})).filter(({d})=>!q||d.lines.some(x=>[d.no,d.date,x.รหัสลูกค้า,x.ชื่อลูกค้า,x.รหัสสินค้า,x.ชื่อสินค้า].join(' ').toLowerCase().includes(q)));
+  const lines=found.flatMap(({d})=>d.lines),a=small?'ยอดขาย Smallware':'ยอดขาย',b=small?'IncentAmntPaid':'ยอดชำระ';
+  incEl('Count'+j).textContent=found.length+' บิล';
+  const amounts=rr=>'<td class="num">'+incSum(rr,a)+'</td><td class="num">'+incSum(rr,b)+'</td>';
+  incEl('Docs'+j).innerHTML=`<table><thead><tr><th>เลขที่บิล</th><th>วันที่บิล</th><th>${small?'ลูกค้า':'วันที่รับชำระ'}</th><th class="num">${a}</th><th class="num">${small?'Incentive':b}</th></tr></thead><tbody>`+
+    (found.map(({d,i})=>`<tr${small?' class="incClickable" tabindex="0" onclick="incShowBill('+j+','+i+',this)" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();this.click()}"':''}><td>${incText(d.no||'—')}</td><td>${incText(d.date)}</td><td class="incWrap">${incText(small?d.lines[0].ชื่อลูกค้า:[...new Set(d.lines.map(x=>x.วันที่รับชำระ))].join(', '))}</td>${amounts(d.lines)}</tr>`).join('')||'<tr><td colspan="5">ไม่พบรายการบิล</td></tr>')+
+    '</tbody><tfoot><tr><td colspan="3">'+(q?'รวมที่ค้นหา':'รวมรายการ')+'</td>'+amounts(lines)+'</tr></tfoot></table>';
+}
+function incItemInfo(l){
+  const status=String(l['สถานะคิด Incentive']||'').trim();
+  const excluded=/ไม่คิด|ไม่เข้า|not\s*smallware|เกิน\s*30/i.test(status);
+  const eligible=!excluded&&(/คิด\s*incentive/i.test(status)||incNum(l['ยอดขาย Smallware'])!==0||incNum(l.IncentAmntPaid)!==0);
+  const raw=l['ยอดสุทธิรายการก่อนส่วนลดท้ายบิล'];
+  const sales=incNum(raw==null||raw===''?l['ยอดขาย Smallware']:raw);
+  const label=eligible?'คิด Incentive '+incRate(l['Incentive %']):'ไม่คิด Incentive';
+  return {sales,eligible,badge:'<span class="badge '+(eligible?'badge-com':'badge-nocom')+'" title="'+incText(status)+'">'+label+'</span>'};
+}
+function incShowBill(j,i,button){
+  if(!incView?.small)return;
+  incBack();button.classList.add('selected');
+  const {groups,small,r}=incView,g=groups[j],d=g.docs[i],x=d.lines[0];
+  const fields=[['เลขที่บิล',d.no],['วันที่บิล',d.date],['งวดขาย',g.p],['งวดจ่ายจริง',r.p],['พนักงาน',r.id+' · '+r.name],['วันที่แตะเป้า',x.วันที่แตะเป้า]];
+  if(small)fields.push(['รหัสลูกค้า',x.รหัสลูกค้า],['ชื่อลูกค้า',x.ชื่อลูกค้า],['สาขา',x.สาขา],['วันที่ชำระครบ',x.วันที่ชำระครบ],['อัตรา Incentive',incRate(x['Incentive %'])]);
+  const items=d.lines.map(incItemInfo);
+  const table='<div class="incScroll dt-item-scroll"><table><thead><tr><th>ลำดับ</th><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th>จำนวน</th><th>ราคา/หน่วย</th><th>ส่วนลด</th><th>สถานะ Incentive</th><th class="num">ยอดขาย</th></tr></thead><tbody>'+
+    d.lines.map((l,n)=>`<tr><td>${incText(l.ลำดับรายการ||n+1)}</td><td class="incWrap">${incText(l.รหัสสินค้า)}</td><td class="incWrap">${incText(l.ชื่อสินค้า)}</td><td class="num">${incText(l.จำนวน)}</td><td class="num">${incMoney(incNum(l.ราคาต่อหน่วย))}</td><td>${incText(l.สูตรส่วนลด)}</td><td>${items[n].badge}</td><td class="num">${incMoney(items[n].sales)}</td></tr>`).join('')+'</tbody></table></div>';
+  const total=items.reduce((sum,t)=>sum+t.sales,0);
+  const counted=items.reduce((sum,t)=>sum+(t.eligible?t.sales:0),0);
+  const summary='<section class="dt-bill-totals"><h3>สรุปยอดบิล</h3><dl class="dt-amounts">'+
+    [['คิด Incentive',counted],['ไม่คิด Incentive',total-counted],['ยอดขาย',total]].map(([label,value],n)=>
+    `<div class="${n===0?'dt-rate-regular':''}"><dt>${label}</dt><dd>${incMoney(value)}</dd></div>`).join('')+'</dl></section>';
+  incEl('Layout').classList.add('bill-open');
+  incEl('Bill').innerHTML=`<div class="panel"><div class="toolbar"><button onclick="incBack()">← กลับไปรายการบิล</button><strong>รายละเอียดบิล ${incText(d.no)}</strong></div><div class="incFields">${fields.map(([k,v])=>'<div>'+k+'<b>'+incText(v||'—')+'</b></div>').join('')}</div><div class="toolbar"><strong>รายการสินค้า (${d.lines.length})</strong></div>${table}${summary}</div>`;
+  if(window.innerWidth<=980)incEl('Bill').scrollIntoView({block:'start',behavior:'smooth'});
+}
 function switchTab(tab){
   closeApColumnFilters();
-  if((tab==='salesupport'||tab==='technician'||tab==='incentive')&&loginType!=='approver')return;
+  if((tab==='salesupport'||tab==='technician')&&loginType!=='approver')return;
   if(tab==='commission'&&isAccount&&!isAdmin&&!isApprover&&!canSeeAll)return;
+  if(['incentive','income'].includes(tab)&&isAccount)return;
   requestedTab=tab;
   if(tab==='commission'&&!data.com){loadCommission();return;}
-  if(tab==='incentive'&&!data.inc){loadIncentive();return;}
   if(tab==='overdue'&&!data.od){loadOverdue();return;}
   if(tab==='salesupport'&&!data.ss){loadSaleSupport();return;}
   if(tab==='technician'&&!data.tech){loadTechnician();return;}
-  ['commission','incentive','overdue','salesupport','technician'].forEach(name=>{
+  ['commission','incentive','income','overdue','salesupport','technician'].forEach(name=>{
     document.getElementById('page-'+name).style.display=name===tab?'block':'none';
     document.getElementById('tab-'+name).classList.toggle('active',name===tab);
   });
+  if(tab==='incentive'){incActivate();return;}
+  dashboardStamp();
+  if(tab==='income'){incomeLoad();return;}
   if(refreshAutomaticDashboardPeriod(tab))return;
   if(tab==='salesupport'&&data.ss)renderSaleSupport();
   if(tab==='technician'&&data.tech)renderTechnician();
-  if(tab==='incentive'&&data.inc)renderIncentive();
   if(tab==='overdue'&&data.od)renderApprove();
 }
 
@@ -1941,6 +2205,12 @@ const NUMERIC_HEADERS=new Set(['ยอดสุทธิ','% com','จำนว�
 const BORDER_THIN={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
 
 
+// Excel Accounting, two decimals, no currency symbol. Only affect rendering.
+const EXCEL_MONEY_FORMAT="_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)";
+const EXCEL_COUNT_HEADERS=new Set(['จำนวนผู้มีสิทธิ์','จำนวนเอกสาร','OverDueDays']);
+NUMERIC_HEADERS.add('ยอดคอมสรุป');
+NUMERIC_HEADERS.add('ยอดที่ต้องได้');
+
 async function exportWorkbook(sheets,filename){
   if(!sheets||!sheets.length){showToast('ไม่มีข้อมูล','error');return;}
   const wb=new ExcelJS.Workbook();
@@ -1952,7 +2222,9 @@ async function exportWorkbook(sheets,filename){
     const dataRows=aoa.slice(3);
     const totalCols=headerArr.length;
     const ws=wb.addWorksheet(sanitizeSheetName(s.name||'Sheet'));
-    ws.columns=headerArr.map((h,i)=>{let w=16;if(['ชื่อลูกค้า','ชื่อพนักงาน','GoodName1','Remark'].includes(h))w=28;if(['DocuNo','รหัสลูกค้า','รหัสพนักงาน','RecpNo'].includes(h))w=14;if(['วันที่ส่งของ','Approved Date'].includes(h))w=18;return{width:w};});
+    ws.columns=headerArr.map((h,i)=>{let w=String(h).startsWith('%')?21:h==='จำนวนเงิน (SALE SUPPORT)'?29:16;if(['ชื่อผู้รับคอม','ชื่อลูกค้า','ชื่อพนักงาน','GoodName1','Remark'].includes(h))w=28;if(['DocuNo','รหัสลูกค้า','รหัสพนักงาน','RecpNo'].includes(h))w=14;if(['วันที่ส่งของ','Approved Date'].includes(h))w=18;if(h==='Remark'&&s.billRemarks)w=85;if(NUMERIC_HEADERS.has(h)&&!EXCEL_COUNT_HEADERS.has(h))w=Math.max(w,20);return{width:w};});
+    if(s.summary)[13,13,17,32,19,21,29,20,46].forEach((width,i)=>ws.getColumn(i+1).width=width);
+    for(const col of s.hiddenColumns||[])ws.getColumn(col).hidden=true;
     const titleRow=ws.addRow([titleText]);
     titleRow.getCell(1).font={bold:true,size:16};
     if(totalCols>1)ws.mergeCells(1,1,1,totalCols);
@@ -1962,18 +2234,24 @@ async function exportWorkbook(sheets,filename){
     hRow.height=18;
     ws.views=[{state:'frozen',xSplit:0,ySplit:3}];
     dataRows.forEach((rowArr,idx)=>{
-      const isTotal=(idx===dataRows.length-1) && String((rowArr && rowArr[0]) || '').trim()==='รวมทั้งหมด';
+      const isTotal=s.subtotalRows?.includes(idx)||(idx===dataRows.length-1) && String((rowArr && rowArr[0]) || '').trim()==='รวมทั้งหมด';
       const exRow=ws.addRow(rowArr);exRow.height=16;
       exRow.eachCell({includeEmpty:true},(cell,colNum)=>{
         if(colNum>totalCols)return;
-        const hName=headerArr[colNum-1]||'';const isNum=NUMERIC_HEADERS.has(hName);
+        const hName=headerArr[colNum-1]||'';const isPercent=String(hName).trim().startsWith('%');const isNum=isPercent||NUMERIC_HEADERS.has(hName)||(s.summary&&colNum>=5);
         cell.font={bold:isTotal,size:10};cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:isTotal?'FFF3F4F6':'FFFFFFFF'}};cell.border=BORDER_THIN;cell.alignment={horizontal:isNum?'right':'left',vertical:'middle'};
         if(isNum&&(typeof cell.value==='number'||typeof cell.value?.result==='number'))
-          cell.numFmt=s.rowNumFormats?.[colNum]?.[idx]||
-            (hName==='จำนวนผู้มีสิทธิ์'?'#,##0':hName==='% com'?'0%':'#,##0.00');
-        if(hName==='Remark' && String(cell.value||'').includes('\n')){
+          cell.numFmt=isPercent?'0.0###%':EXCEL_COUNT_HEADERS.has(hName)?'#,##0':EXCEL_MONEY_FORMAT;
+        if(s.summary){
+          const grand=idx===dataRows.length-1;
+          const bg=grand?'FF163B58':isTotal?'FFD7EBF3':colNum===9?'FFE3F5EF':idx%2?'FFF4F8FB':'FFFFFFFF';
+          cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
+          cell.font={bold:isTotal||colNum===9,color:{argb:grand?'FFFFFFFF':'FF17354A'},size:11};
+          exRow.height=isTotal?24:20;
+        }
+        if(hName==='Remark' && cell.value && (s.billRemarks||String(cell.value).includes('\n'))){
           cell.alignment={horizontal:'left',vertical:'top',wrapText:true};
-          exRow.height=Math.min(400,Math.max(exRow.height,String(cell.value).split('\n').length*14));
+          exRow.height=Math.min(400,Math.max(exRow.height,String(cell.value).split('\n').reduce((h,line)=>h+(s.billRemarks?18*Math.max(1,Math.ceil(line.length/78)):14),0)));
         }
       });
     });
@@ -2012,20 +2290,24 @@ const commissionCalendar=new Intl.DateTimeFormat('en-CA',{
   year:'numeric',month:'2-digit',day:'2-digit'
 });
 
-function getCurrentCalendarPeriod(now=new Date()){
-  const parts=Object.fromEntries(commissionCalendar.formatToParts(now).map(({type,value})=>[type,value]));
-  return parts.year+'-'+parts.month;
-}
-
 function getDefaultCommissionPeriod(now=new Date()){
   const parts=Object.fromEntries(commissionCalendar.formatToParts(now).map(({type,value})=>[type,value]));
-  const month=Number(parts.month)+(Number(parts.day)>=16?1:0);
-  const year=Number(parts.year)+(month>12?1:0);
-  return year+'-'+String(month>12?1:month).padStart(2,'0');
+  const dayAfter=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day)+1));
+  return dayAfter.toISOString().slice(0,7);
+}
+
+let activeDashboardPeriod=getDefaultCommissionPeriod();
+function syncDashboardPeriod(){
+  const target=getDefaultCommissionPeriod();
+  if(target!==activeDashboardPeriod){
+    manualPeriodFilters.clear();
+    activeDashboardPeriod=target;
+  }
+  return target;
 }
 
 function fillDefaultPeriodFilter(id,periods){
-  const target=getDefaultCommissionPeriod();
+  const target=syncDashboardPeriod();
   const options=[...new Set([target,...(periods||[]).filter(Boolean)])].sort().reverse();
   const select=document.getElementById(id);
   const previous=select.value;
@@ -2041,8 +2323,9 @@ function fillDefaultPeriodFilter(id,periods){
 function refreshAutomaticDashboardPeriod(tab){
   if(!commissionSessionToken)return false;
   const id={commission:'comPeriod',overdue:'apPeriod',salesupport:'ssPeriod',technician:'techQuarter'}[tab];
+  syncDashboardPeriod();
   if(!id||manualPeriodFilters.has(id))return false;
-  const target=tab==='technician'?technicianQuarter(getCurrentCalendarPeriod()):getDefaultCommissionPeriod();
+  const target=tab==='technician'?technicianQuarter(syncDashboardPeriod()):getDefaultCommissionPeriod();
   if(document.getElementById(id).value===target)return false;
   if(tab==='commission'&&data.com){
     fillDefaultPeriodFilter(id,data.com.periods);
@@ -2080,9 +2363,8 @@ function makeDeliveryKey(docNo, company){
   return d && c ? d+'|'+c : d;
 }
 function getDeliveryDateFromMap(docNo, company){
-  const pairKey=makeDeliveryKey(docNo, company);
-  const docKey=normalizeDocNo(docNo);
-  return (pairKey && delivDateMap[pairKey]) || (docKey && delivDateMap[docKey]) || '';
+  const key=makeDeliveryKey(docNo, company);
+  return (key && delivDateMap[key]) || '';
 }
 
 // ─── Commission ───────────────────────────────────────────────
@@ -2128,7 +2410,8 @@ function matchesCommissionEmployee(row,query){
 function commissionBillSearchMatcher(query){
   const keyword=query.trim().toLowerCase();
   const docKeyword=normalizeDocNo(keyword);
-  return row=>!keyword||String(row.customer??'').toLowerCase().includes(keyword)||
+  return row=>!keyword||(['0126049','0126052'].includes(String(row.sourceEmpId))&&
+    [row.sourceEmpId,row.sourceEmpName].some(v=>String(v||'').toLowerCase().includes(keyword)))||String(row.customer??'').toLowerCase().includes(keyword)||
     [row.docuNo,row.refDocuNo,row.lastinvno].some(number=>docKeyword&&normalizeDocNo(number).includes(docKeyword));
 }
 
@@ -2179,26 +2462,35 @@ function fmtCommission(value,precision){
   return precision===3?fmt(value,3).replace(/(\.\d{2})0$/,'$1'):fmt(value,2);
 }
 
-// Employees whose COM / OR cards count PAID rows only; their UNPAID COM and OR show
-// on the UNPAID card instead of being added in. Everyone else keeps the original totals.
-const SPLIT_PAID_KPI_EMP_IDS=new Set(['0114166']);
-function setCommissionKpis(rows){
-  const isSplit=r=>SPLIT_PAID_KPI_EMP_IDS.has(String(r.empId||'').trim());
-  const splitUnpaid=r=>isSplit(r)&&r.paidStatus!=='PAID';
-  const counted=rows.filter(r=>!splitUnpaid(r));
-  const sum=(list,field)=>list.reduce((s,r)=>s+(Number(r[field])||0),0);
-  const precision=rows.some(r=>r.moneyDecimals===3)?3:2;
-  document.getElementById('kc0').textContent=fmtB(sum(rows,'totalAmnt'));
-  document.getElementById('kc1').textContent='฿'+fmtCommission(sum(counted,'totalComm'),precision);
-  document.getElementById('kc2').textContent=fmtB(sum(counted,'totalOr'));
-  document.getElementById('kc3').textContent='฿'+fmtCommission(sum(rows,'unpaidComm'),precision);
-  const splitRows=rows.filter(isSplit);
-  const note=!splitRows.length?'บาท':splitRows.length===rows.length?'บาท · เฉพาะ PAID':'บาท · '+[...SPLIT_PAID_KPI_EMP_IDS].join(', ')+' นับเฉพาะ PAID';
-  document.getElementById('kc1sub').textContent=note;
-  document.getElementById('kc2sub').textContent=note;
-  const orBox=document.getElementById('kc3or');
-  orBox.style.display=splitRows.length?'':'none';
-  orBox.textContent=splitRows.length?'OR '+fmtB(sum(rows.filter(splitUnpaid),'totalOr')):'';
+function renderCommissionKpis(rows){
+  let net=0, commission=0, or=0, unpaidCommission=0, unpaidOr=0;
+  let hasRecipient=false, hasOtherEmployee=false;
+  for(const row of rows){
+    const isRecipient=isCommissionOrRecipient(row.empId);
+    const isPaid=row.paidStatus==='PAID';
+    const rowOr=Number(row.totalOr)||0;
+    hasRecipient ||= isRecipient;
+    hasOtherEmployee ||= !isRecipient;
+    net+=row.totalAmnt;
+    unpaidCommission+=row.unpaidComm;
+    if(isRecipient&&!isPaid){
+      unpaidOr+=rowOr;
+    }else{
+      commission+=row.totalComm;
+      or+=rowOr;
+    }
+  }
+  const precision=rows.some(row=>row.moneyDecimals===3)?3:2;
+  const caption=hasRecipient&&!hasOtherEmployee?'บาท · เฉพาะ PAID':'บาท';
+  document.getElementById('kc0').textContent=fmtB(net);
+  document.getElementById('kc1').textContent='฿'+fmtCommission(commission,precision);
+  document.getElementById('kc1Sub').textContent=caption;
+  document.getElementById('kc2').textContent=fmtB(or);
+  document.getElementById('kc2Sub').textContent=caption;
+  document.getElementById('kc3').textContent='฿'+fmtCommission(unpaidCommission,precision);
+  const unpaidOrCaption=document.getElementById('kc3Sub');
+  unpaidOrCaption.textContent=hasRecipient?'OR '+fmtB(unpaidOr):'';
+  unpaidOrCaption.hidden=!hasRecipient;
 }
 
 function renderCommission(){
@@ -2209,7 +2501,7 @@ function renderCommission(){
   if(selectedCommissionPeriod&&!filtered.some(row=>commissionPeriodKey(row)===selectedCommissionPeriod.key)){
     clearCommissionBreakdown();
   }
-  setCommissionKpis(filtered);
+  renderCommissionKpis(filtered);
   const{items,total,totalPages,start}=paginateCommission(groupCommissionRows(filtered));
   commissionPageRows=items;
   document.getElementById('comBody').innerHTML=items.map((r,index)=>`
@@ -2241,6 +2533,10 @@ function isCommissionOrRecipient(empId){
 
 const commissionRateFormat=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
 
+function isCombinedDealerView(row){
+  return normalizeEmpIdKey(row?.empId)===normalizeEmpIdKey('0126052')&&String(row?.period||'')>='2026-12';
+}
+
 function openCommissionBreakdown(row){
   resetCommissionBillView();
   const request={
@@ -2254,7 +2550,7 @@ function openCommissionBreakdown(row){
   selectedCommissionPeriod=request;
   updateCommissionExportButtons();
   const token=commissionSessionToken;
-  const showSeller=row.empCode==='BB';
+  const showSeller=row.empCode==='BB'||isCombinedDealerView(row);
   const displayCode=row.empCode||row.empId;
   document.getElementById('comBreakdownTitle').textContent=
     [displayCode,row.empName,row.period,request.branch!==displayCode?request.branch:''].filter(Boolean).join(' · ');
@@ -2418,7 +2714,7 @@ function commissionBillRowsHtml(rows,moneyDecimals,searching,showSeller){
           `<button type="button" class="com-bill-number ${documentNumberColor(row.docuNo)}" aria-controls="comDocView">${escHtml(row.docuNo)}</button>`:
           escHtml(row.docuNo||'—')}</td>
         <td>${escHtml(row.docuDate||'—')}</td><td>${escHtml(row.customer||'—')}</td>
-        ${showSeller?`<td class="com-bill-seller">${escHtml(row.sourceEmpName||row.sourceEmpId||'—')}</td>`:''}
+        ${showSeller?`<td class="com-bill-seller">${escHtml(isCombinedDealerView(selectedCommissionPeriod)?[row.sourceEmpId,row.sourceEmpName].filter(Boolean).join(' · '):row.sourceEmpName||row.sourceEmpId||'—')}</td>`:''}
         <td>${escHtml(row.branch||'—')}</td>
         <td class="num">${fmt(row.amnt)}</td>
         <td class="num">${fmtCommission(row.excludedComm??row.comm,moneyDecimals)}
@@ -2638,8 +2934,136 @@ document.getElementById('comLayout').addEventListener('keydown',event=>{
   else if(isApprover) closeCommissionBreakdown();
 });
 
+function commissionExportStatus(){
+  return document.getElementById('comStatus').value==='UNPAID'?'UNPAID':'PAID';
+}
+
+const branchSummaryName='สรุปคอมมิชชั่น';
+function branchSummarySheet(sheets,branch,period,status){
+  const headers=['ลำดับ','สาขา','รหัสพนักงาน','ชื่อพนักงาน','ยอดสุทธิ','จำนวนเงิน (COM)',
+    'จำนวนเงิน (SALE SUPPORT)','จำนวนเงิน (OR)','รวมจำนวนเงิน (COM + SALE SUPPORT + OR)'];
+  const rows=[],subtotalRows=[],groups=new Map(),branchTotals=[];
+  const value=c=>Number(c?.result??c??0);
+  const letter=i=>String.fromCharCode(65+i);
+  for(const sheet of sheets){
+    const b=sheet.person.branch;
+    if(!groups.has(b))groups.set(b,[]);
+    groups.get(b).push(sheet);
+  }
+  let seq=0;
+  const sumRow=(label,indices,grand)=>{
+    const row=[grand?label:'',grand?'':label,'',''];
+    for(let i=4;i<=8;i++){
+      const refs=indices.map(idx=>letter(i)+(idx+4));
+      const range=grand?refs.join(','):refs[0]+':'+refs[refs.length-1];
+      row.push({formula:'SUM('+range+')',result:indices.reduce((s,idx)=>s+value(rows[idx][i]),0)});
+    }
+    subtotalRows.push(rows.length);
+    rows.push(row);
+  };
+  for(const [b,group] of groups){
+    const indices=[];
+    for(const sheet of group){
+      const person=sheet.person, bb=b==='BB';
+      const line=[++seq,b,bb?'':String(person.empCode||person.empId||''),bb?'แผนกช่าง':person.empName||sheet.name];
+      const n=rows.length+4, last=sheet.aoa.length, totals=sheet.aoa[last-1];
+      for(const header of headers.slice(4,8)){
+        const i=sheet.aoa[2].indexOf(header);
+        if(i<0){line.push('');continue;}
+        const col=letter(i), result=value(totals[i]);
+        // Preserve any original commission reconciliation while allowing Excel edits.
+        if(!totals[i]?.formula){
+          const raw=sheet.aoa.slice(3,-1).reduce((sum,r)=>sum+value(r[i]),0);
+          const delta=Number((result-raw).toFixed(10));
+          const adjustment=delta?(delta>0?'+':'')+delta:'';
+          const digits=header==='จำนวนเงิน (COM)'?3:2;
+          totals[i]={formula:'ROUND(SUM('+col+'4:'+col+(last-1)+')'+adjustment+','+digits+')',result};
+        }
+        line.push({formula:"'"+sheet.name.replace(/'/g,"''")+"'!"+col+last,result});
+      }
+      line.push({formula:'SUM(F'+n+':H'+n+')',result:value(line[5])+value(line[6])+value(line[7])});
+      indices.push(rows.length);
+      rows.push(line);
+    }
+    branchTotals.push(rows.length);
+    sumRow('รวม '+b,indices,false);
+  }
+  sumRow('รวมทั้งหมด',branchTotals,true);
+  const title=[branchSummaryName,branch||'ทุกสาขา',periodOrAll(period),status].join(' · ');
+  return {name:branchSummaryName,summary:true,subtotalRows,aoa:[[title],[],headers,...rows]};
+}
+
+function branchCommissionSheets(branch,period,exportStatus=commissionExportStatus()){
+  const groups=new Map(), seen=new Set(), names=new Set([branchSummaryName]);
+  const summaries=(data.com?.rows||[]).filter(r=>r.paidStatus===exportStatus&&(!branch||r.branch===branch)&&(!period||r.period===period))
+    .sort((a,b)=>String(a.branch).localeCompare(String(b.branch))||
+      String(a.empId).localeCompare(String(b.empId))||String(b.period).localeCompare(String(a.period)));
+  for(const row of summaries){
+    const key=commissionPeriodKey(row), b=row.branch;
+    const selection=JSON.stringify([b,key]);
+    if(seen.has(selection))continue;
+    seen.add(selection);
+    const snapshot=commissionBreakdownSnapshot({key,branch:b});
+    if(!snapshot?.sections?.length)throw new Error('ข้อมูลรายบิลไม่ครบ กรุณารีเฟรช Commission');
+    const bb=String(b).trim().toUpperCase()==='BB';
+    const groupKey=JSON.stringify([b,bb?'BB':normalizeEmpIdKey(row.empId)]);
+    if(!groups.has(groupKey)){
+      const label=bb?'BB':[b,row.empCode||row.empId,row.empName].filter(Boolean).join(' ');
+      const sheetLabel=bb?'แผนกช่าง':isCombinedDealerView(row)?'ธนบรรณ':(String(row.empName||'').trim()||'ไม่ระบุชื่อ');
+      const base=sanitizeSheetName(sheetLabel.replace(/[\[\]']/g,' '));
+      let name=base;
+      for(let i=2;names.has(name.toLowerCase())||(!bb&&name==="แผนกช่าง");i++){
+        const suffix='-'+i;
+        name=base.slice(0,31-suffix.length)+suffix;
+      }
+      names.add(name.toLowerCase());
+      groups.set(groupKey,{name,label,entries:[]});
+    }
+    groups.get(groupKey).entries.push({row,snapshot});
+  }
+  const sheets=[];
+  for(const {name,label,entries} of groups.values()){
+    const title=['Report',label,periodOrAll(period),exportStatus].join(' · ');
+    const showOr=entries[0].row.branch!=='BB'&&isPensiriReport(entries[0].row.empId);
+    const blocks=[exportStatus].map(status=>({
+      label:'รวม '+status,skipEmpty:true,
+      parts:entries.map(({snapshot})=>({section:snapshot.sections.find(s=>s.status===status),sources:snapshot.orSources}))
+        .filter(part=>part.section)
+    }));
+    const sheet=billReportLayout(name,title,showOr,blocks,isBkCompanyExport(entries[0].row),entries[0].row);
+    if(sheet.aoa.length>3){
+      sheet.person=entries[0].row;
+      sheets.push(sheet);
+    }
+  }
+  const order={BK:0,PK:1,SM:2,BB:3};
+  sheets.sort((a,b)=>(order[a.person.branch]??4)-(order[b.person.branch]??4));
+  if(sheets.length)sheets.unshift(branchSummarySheet(sheets,branch,period,exportStatus));
+  return sheets;
+}
+
+async function exportCommissionBranch(button){
+  if(button.disabled)return;
+  const branch=document.getElementById('comBranch').value;
+  const period=document.getElementById('comPeriod').value;
+  const exportStatus=commissionExportStatus();
+  const label=button.textContent;
+  button.disabled=true;
+  button.textContent='กำลัง Export…';
+  try{
+    await new Promise(resolve=>setTimeout(resolve,30));
+    const sheets=branchCommissionSheets(branch,period,exportStatus);
+    await exportWorkbook(sheets,['Report',branch||'ทุกสาขา',periodOrAll(period),exportStatus].join('-'));
+  }catch(err){
+    showToast(err?.message||'ส่งออกทั้งสาขาไม่สำเร็จ','error');
+  }finally{
+    button.disabled=false;
+    button.textContent=label;
+  }
+}
+
 async function exportCommission(){
-  const rows=groupCommissionRows(getFilteredCom()).flat();if(!rows.length){showToast('ไม่มีข้อมูล','error');return;}
+  const rows=groupCommissionRows(getFilteredCom().filter(r=>r.paidStatus===commissionExportStatus())).flat();if(!rows.length){showToast('ไม่มีข้อมูล','error');return;}
   const period=document.getElementById('comPeriod').value;
   const singleEmp=rows.every(r=>r.empId===rows[0].empId)?rows[0].empName:detectSingleEmployeeName(rows);
   const fileName=singleEmp?`Commission-${singleEmp}${period?'-'+period:''}`:`Commission-${periodOrAll(period)}`;
@@ -2647,10 +3071,10 @@ async function exportCommission(){
   const showSale=comRowsHaveSale(rows);const showOr=comRowsHaveOr(rows);
   const headers=['รหัสพนักงาน','ชื่อพนักงาน','งวดคิดคอม','Paid Com','ยอดสุทธิ','จำนวนเงิน (COM)'];
   if(showSale)headers.push('จำนวนเงิน (SALE SUPPORT)');if(showOr)headers.push('จำนวนเงิน (OR)');
-  const dataRows=rows.map(r=>{const row=[r.empCode||r.empId,r.empName,r.period,r.paidStatus,round2Js(r.totalAmnt),r.totalComm];if(showSale)row.push(round2Js(r.totalSale));if(showOr)row.push(round2Js(r.totalOr));return row;});
+  const dataRows=rows.map(r=>{const row=[r.empCode||r.empId,r.empName,r.period,r.paidStatus,round2Js(r.totalAmnt),r.totalComm];if(showSale)row.push(r.totalSale);if(showOr)row.push(round2Js(r.totalOr));return row;});
   const totAmnt=rows.reduce((s,r)=>s+r.totalAmnt,0);const totComm=rows.reduce((s,r)=>s+r.totalComm,0);
   const totRow=['รวมทั้งหมด','','','',round2Js(totAmnt),totComm];
-  if(showSale)totRow.push(round2Js(rows.reduce((s,r)=>s+r.totalSale,0)));if(showOr)totRow.push(round2Js(rows.reduce((s,r)=>s+r.totalOr,0)));
+  if(showSale)totRow.push({formula:'SUM(G4:G'+(rows.length+3)+')',result:rows.reduce((s,r)=>s+r.totalSale,0)});if(showOr)totRow.push(round2Js(rows.reduce((s,r)=>s+r.totalOr,0)));
   dataRows.push(totRow);
   const aoa=[[title],[],headers,...dataRows];
   const comNumFormats=rows.map(r=>r.moneyDecimals===3?'#,##0.00#':'#,##0.00');
@@ -2659,7 +3083,7 @@ async function exportCommission(){
 }
 
 function commissionSectionsForExport(request){
-  return (request?.sections||[]).map(section=>{
+  return (request?.sections||[]).filter(section=>section.status===commissionExportStatus()).map(section=>{
     const search=document.querySelector(`#comBreakdownResult [data-com-bill-status="${section.status}"] .com-bill-search`);
     return filterCommissionSection(section,search?.value||'');
   });
@@ -2669,54 +3093,186 @@ function updateCommissionExportButtons(){
   const request=selectedCommissionPeriod;
   const sections=commissionSectionsForExport(request);
   const hasBills=sections.some(section=>section.rows.length);
-  document.getElementById('comExportReport').disabled=!hasBills&&!request?.orSources?.length;
+  document.getElementById('comExportReport').disabled=!hasBills&&!(isPensiriReport(request?.empId)&&request?.orSources?.some(src=>Number(src[commissionExportStatus().toLowerCase()])));
   document.getElementById('comExportDetail').disabled=Boolean(request?.detailExporting)||
     !sections.some(section=>section.rows.some(row=>row.docuNo&&row.sourceEmpId));
 }
 
-function commissionReportSheet(section,title,period){
-  const rows=sortDocumentRows(section.rows);
-  const headers=['DocuNo','DocuDate','ชื่อลูกค้า','ชื่อพนักงาน','ยอดสุทธิ',
+function isPensiriReport(id){
+  return normalizeEmpIdKey(id)===normalizeEmpIdKey('0114166');
+}
+
+function billReportHeaders(showOr){
+  const h=['DocuNo','DocuDate','รหัสลูกค้า','ชื่อลูกค้า','รหัสพนักงาน','ชื่อพนักงาน','ยอดสุทธิ',
     'คิดค่าคอม0.5','% คิดค่าคอม0.5','คิดค่าคอมปกติ','% คิดค่าคอมปกติ',
-    'จำนวนเงิน (COM)','จำนวนเงิน (SALE SUPPORT)','จำนวนเงิน (OR)','รหัสพนักงาน','สาขา','งวดคิดคอม'];
-  const dataRows=rows.map((row,index)=>{
-    const n=index+4;
-    return [
-      row.docuNo,row.docuDate,row.customer,row.sourceEmpName,row.amnt,
-      row.limitedBase,row.limitedRate/100,row.regularBase,row.comRate/100,
-      {formula:`F${n}*G${n}+H${n}*I${n}`,result:row.comm},
-      row.sale,row.or,row.sourceEmpId,row.branch,period
-    ];
+    'จำนวนเงิน (COM)','จำนวนเงิน (SALE SUPPORT)'];
+  if(showOr)h.push('จำนวนเงิน (OR)');
+  h.push('Remark');
+  return h;
+}
+
+function billExportValues(row,n,showOr){
+  if(row.saleFactor==null||row.custId==null)throw new Error('กรุณาอัปเดต Code.gs และรีเฟรชข้อมูล Commission ก่อน Export');
+  const rate=Number(row.saleFactor),limit=Number(row.saleLimitedFactor);
+  if(!Number.isFinite(rate)||!Number.isFinite(limit))throw new Error('ตรวจสอบเรต Sale Support ของ '+row.docuNo);
+  // Shared marketplace recipients can have support on their own bills with zero displayed COM bases.
+  const h=row.supportLimitedBase==null?'H'+n:'('+Number(row.supportLimitedBase)+')';
+  const j=row.supportRegularBase==null?'J'+n:'('+Number(row.supportRegularBase)+')';
+  const raw=rate===limit?'('+h+'+'+j+')*'+(rate===0.001?'0.1%':String(rate)):h+'*'+limit+'+'+j+'*'+rate;
+  const support={formula:raw,result:Number(row.sale||0)};
+  const values=[row.docuNo,row.docuDate,String(row.custId),row.customer,String(row.sourceEmpId??''),row.sourceEmpName,row.amnt,
+    row.limitedBase,row.limitedRate/100,row.regularBase,row.comRate/100,
+    {formula:'H'+n+'*I'+n+'+J'+n+'*K'+n,result:row.comm},support];
+  if(showOr)values.push(row.or);
+  values.push(row.halfPercentRemark||'');
+  return values;
+}
+
+function isBkCompanyExport(row){
+  const branch=String(row.branch||'').trim().toUpperCase();
+  const name=String(row.empName||'').replace(/\s+/g,'').toUpperCase();
+  return (!branch||branch==='BK') && (name==='BK_บริษัท'||normalizeEmpIdKey(row.empId)==='108004');
+}
+
+function bkCompanyBillSheet(name,title,blocks){
+  const headers=[...billReportHeaders(false).slice(0,7),'% COM','จำนวนเงิน (COM)','Remark'];
+  const lines=[],subtotalRows=[],formats=[];
+  for(const block of blocks){
+    const start=lines.length+4;
+    let net=0;
+    for(const {section} of block.parts){
+      for(const bill of sortDocumentRows(section.rows)){
+        const n=lines.length+4;
+        const amount=Number(bill.amnt);
+        if(!Number.isFinite(amount))throw new Error('ตรวจสอบยอดสุทธิบิล '+bill.docuNo);
+        net+=amount;
+        lines.push([bill.docuNo,bill.docuDate,String(bill.custId??''),bill.customer,
+          String(bill.sourceEmpId??''),bill.sourceEmpName,amount,0.001,
+          {formula:'G'+n+'*H'+n,result:amount*0.001},'']);
+        formats.push('#,##0.00######');
+      }
+    }
+    const end=lines.length+3;
+    if(end<start)continue;
+    subtotalRows.push(lines.length);
+    lines.push([block.label,'','','','','',{formula:'SUM(G'+start+':G'+end+')',result:net},'',
+      {formula:'SUM(I'+start+':I'+end+')',result:net*0.001},'']);
+    formats.push('#,##0.00######');
+  }
+  return {name,aoa:[[title],[],headers,...lines],billRemarks:true,hiddenColumns:[5],subtotalRows,rowNumFormats:{9:formats}};
+}
+
+function useNetCommissionExport(person,blocks){
+  const isWal=id=>['620009','1120002','119032','11903200'].includes(
+    normalizeEmpIdKey(String(id??'').trim().replace(/^D/i,'')));
+  if(!person||isWal(person.empId)||isWal(person.empCode)||/^(วัลยา|วัลยาฯ)(?:\s|$)/.test(String(person.empName||'').trim()))return false;
+  let found=false;
+  for(const block of blocks)for(const {section} of block.parts)for(const bill of section.rows){
+    if(isWal(bill.sourceEmpId))return false;
+    if(bill.rejectedRefDocuNo)continue;
+    const rate=Number(bill.comRate);
+    if(!Number.isFinite(rate)||rate<0||rate>=0.5||Math.abs(Number(bill.limitedRate)-rate)>1e-9)return false;
+    if(rate>0)found=true;
+  }
+  return found;
+}
+
+function netCommissionLayout(name,title,headers,lines,subtotalRows,formats,bills,hasSupport){
+  const head=[...headers.slice(0,7),'% COM','จำนวนเงิน (COM)',...headers.slice(12)];
+  let start=4;
+  const rows=lines.map((line,i)=>{
+    const n=i+4, bill=bills.get(i);
+    const row=[...line.slice(0,7),'','',...line.slice(12)];
+    if(subtotalRows.includes(i)){
+      const sum=col=>'SUM('+col+start+':'+col+(n-1)+')';
+      row[6]={formula:sum('G'),result:line[6]};
+      row[8]=line[11]?.formula?{formula:'ROUND('+sum('I')+',2)',result:line[11].result}:line[11];
+      if(hasSupport)row[9]={formula:sum('J'),result:line[12].result};
+      start=n+1;
+    }else if(bill){
+      row[7]=Number(bill.comRate)/100;
+      row[8]={formula:'G'+n+'*H'+n,result:bill.comm};
+      if(hasSupport){
+        const rate=Number(bill.saleFactor);
+        const sameBase=bill.supportLimitedBase==null&&bill.supportRegularBase==null&&Number(bill.saleLimitedFactor)===rate;
+        const formula=sameBase?'G'+n+'*'+(rate===0.001?'0.1%':String(rate)):
+          line[12].formula.replaceAll('H'+n,'('+Number(bill.limitedBase)+')').replaceAll('J'+n,'('+Number(bill.regularBase)+')');
+        row[9]={formula,result:line[12].result};
+      }
+    }
+    return row;
   });
-  // Keep the approved summary total when employee or group rounding differs
-  // from rounding the visible document lines together.
-  const roundedTotal=Number(rows.reduce((sum,row)=>sum+row.comm,0).toFixed(2));
-  const commissionTotal=rows.length&&section.moneyDecimals!==3&&Math.abs(roundedTotal-section.totalComm)<1e-8
-    ?{formula:`ROUND(SUM(J4:J${rows.length+3}),2)`,result:section.totalComm}
-    :section.totalComm;
-  const totalBase=field=>round2Js(rows.reduce((sum,row)=>sum+row[field],0));
-  dataRows.push(['รวมทั้งหมด','','','',section.totalAmnt,totalBase('limitedBase'),'',
-    totalBase('regularBase'),'',commissionTotal,section.totalSale,section.totalOr]);
-  const moneyFormat=section.moneyDecimals===3?'#,##0.00#':'#,##0.00';
-  return {name:section.status,aoa:[[`${title} · ${section.status}`],[],headers,...dataRows],
-    rowNumFormats:{7:rows.map(()=> '0.00%'),9:rows.map(()=> '0.00%'),10:dataRows.map(()=>moneyFormat)}};
+  return {name,aoa:[[title],[],head,...rows],billRemarks:true,hiddenColumns:[5],subtotalRows,rowNumFormats:{9:formats}};
+}
+
+function billReportLayout(name,title,showOr,blocks,bkCompany=false,person=null){
+  const netOnly=useNetCommissionExport(person,blocks),bills=new Map();
+  if(bkCompany)return bkCompanyBillSheet(name,title,blocks);
+  const headers=billReportHeaders(showOr),lines=[],formats=[],subtotalRows=[];
+  for(const block of blocks){
+    const start=lines.length+4;
+    const sums=Array(headers.length).fill('');
+    sums[0]=block.label;
+    let precise=false,comm=0,base=0,sale=0,or=0;
+    for(const {section,sources} of block.parts){
+      const fmt=section.moneyDecimals===3?'#,##0.00#':'#,##0.00';
+      precise=precise||section.moneyDecimals===3;
+      for(const bill of sortDocumentRows(section.rows)){
+        if(netOnly)bills.set(lines.length,bill);
+        lines.push(billExportValues(bill,lines.length+4,showOr));
+        formats.push(fmt);
+      }
+      base+=Number(section.totalAmnt||0);
+      comm+=Number(section.totalComm||0);
+      sale+=Number(section.totalSale||0);
+      or+=Number(section.totalOr||0);
+      if(showOr)for(const src of sources||[]){
+        const value=Number(section.status==='PAID'?src.paid:src.unpaid);
+        if(!value)continue;
+        const line=Array(headers.length).fill('');
+        line[0]='OR จากลูกทีม';line[4]=String(src.empId);line[5]=src.empName;line[13]=value;
+        lines.push(line);formats.push(fmt);or+=value;
+      }
+    }
+    const end=lines.length+3;
+    if(end<start&&block.skipEmpty)continue;
+    const sumFormula=(col,value)=>({formula:end<start?'0':'ROUND(SUM('+col+start+':'+col+end+'),2)',result:round2Js(value)});
+    sums[6]=round2Js(base);
+    for(const i of [7,9])sums[i]=round2Js(lines.slice(start-4).reduce((v,line)=>v+Number(line[i]||0),0));
+    const lineComm=lines.slice(start-4).reduce((v,line)=>v+Number(line[11]?.result||0),0);
+    sums[11]=!precise&&Math.abs(Number(lineComm.toFixed(2))-comm)<1e-8?sumFormula('L',comm):comm;
+    sums[12]={formula:end<start?'0':'SUM(M'+start+':M'+end+')',result:sale};
+    if(showOr)sums[13]=round2Js(or);
+    subtotalRows.push(lines.length);
+    lines.push(sums);formats.push(precise?'#,##0.00#':'#,##0.00');
+  }
+  // Check each bill after period, status and employee filtering, including credit notes.
+  const hasSupport=blocks.some(block=>block.parts.some(({section})=>
+    section.rows.some(bill=>Number(bill.sale||0)!==0)));
+  if(!hasSupport){
+    const column=headers.indexOf('จำนวนเงิน (SALE SUPPORT)');
+    if(column>=0){
+      headers.splice(column,1);
+      for(const line of lines)line.splice(column,1);
+    }
+  }
+  if(netOnly)return netCommissionLayout(name,title,headers,lines,subtotalRows,formats,bills,hasSupport);
+  return {name,aoa:[[title],[],headers,...lines],billRemarks:true,hiddenColumns:[5],subtotalRows,rowNumFormats:{12:formats}};
 }
 
 async function exportCommissionReport(){
   const request=selectedCommissionPeriod;
-  if(!request) return;
-  const title=['Report',request.empName||request.empId,request.period,request.branch].filter(Boolean).join(' · ');
-  const sheets=commissionSectionsForExport(request).map(section=>commissionReportSheet(section,title,request.period));
-  const sources=request.orSources||[];
-  if(sources.length){
-    const headers=['รหัสพนักงาน','ชื่อพนักงาน','PAID','UNPAID','รวม OR'];
-    const rows=sources.map(row=>[row.empId,row.empName,row.paid,row.unpaid,row.total]);
-    const total=key=>round2Js(sources.reduce((sum,row)=>sum+row[key],0));
-    rows.push(['รวมทั้งหมด','',total('paid'),total('unpaid'),total('total')]);
-    sheets.push({name:'OR จากลูกทีม',aoa:[[title],[],headers,...rows]});
-  }
+  if(!request)return;
+  const status=commissionExportStatus();
+  const title=['Report',request.empName||request.empId,request.period,request.branch,status].filter(Boolean).join(' · ');
   try{
-    await exportWorkbook(sheets,`Report-${request.empName||request.empId}-${request.period}${request.branch?'-'+request.branch:''}`);
+    const parts=commissionSectionsForExport(request).map(section=>({section,sources:request.orSources}));
+    const bb=request.branch==='BB'||request.sourceSummary?.empCode==='BB';
+    const name=bb?'แผนกช่าง':isCombinedDealerView(request)?'ธนบรรณ':String(request.empName||'พนักงาน').replace(/[\[\]']/g,' ');
+    const sheet=billReportLayout(name,title,!bb&&isPensiriReport(request.empId),
+      [{label:'รวม '+status,skipEmpty:true,parts}],!bb&&isBkCompanyExport(request),request);
+    if(sheet.aoa.length<=3)return showToast('ไม่มีข้อมูล '+status,'error');
+    await exportWorkbook([sheet],['Report',request.empName||request.empId,request.period,request.branch,status].filter(Boolean).join('-'));
   }catch(err){
     showToast(err?.message||'ส่งออก Report ไม่สำเร็จ','error');
   }
@@ -2808,321 +3364,6 @@ function sortDocumentRows(rows){
   return rows.map(row=>({row,type:documentTypeRank(row.docuNo),date:documentDateKey(row.docuDate)}))
     .sort((a,b)=>a.type-b.type||b.date-a.date)
     .map(item=>item.row);
-}
-
-// ─── Incentive ───────────────────────────────────────────────
-// Sheets: Incentive (summary per sales period) → Detail_Incentive (bills, one layer)
-//         Incentive Smallware (summary per customer) → Detail_Smallware (product lines, grouped into bills)
-function loadIncentive(background=false){
-  if(loginType!=='approver')return;
-  readDashboardTab('incentive',(run,token)=>run.getIncentiveData(token),
-    applyIncentiveFresh,'โหลดข้อมูล Incentive ไม่สำเร็จ',background);
-}
-
-function incValue(row,aliases){
-  if(!row)return'';
-  const normalized=new Map(Object.keys(row).map(key=>[key.replace(/\s+/g,'').toLowerCase(),key]));
-  for(const alias of aliases){
-    const key=normalized.get(String(alias).replace(/\s+/g,'').toLowerCase());
-    if(key!==undefined&&row[key]!==''&&row[key]!=null)return row[key];
-  }
-  return'';
-}
-function incNumber(value){
-  const number=Number(String(value??'').replace(/,/g,'').replace(/%$/,''));
-  return Number.isFinite(number)?number:0;
-}
-function incText(value){return typeof value==='number'?fmt(value,2):String(value??'').trim();}
-function incQty(value){
-  if(value==='')return'—';
-  const number=incNumber(value);
-  return fmt(number,Number.isInteger(number)?0:2);
-}
-function incPercent(value,digits=4){
-  if(value==='')return'';
-  const text=String(value).trim();
-  const number=Number(text.replace(/%$/,''));
-  if(!Number.isFinite(number))return text;
-  const percent=text.endsWith('%')||Math.abs(number)>1?number:number*100;
-  return (+percent.toFixed(digits))+'%';
-}
-function incEmpId(row){return String(incValue(row,['รหัสพนักงาน','Employee ID','EmpId','EmpCode'])).trim();}
-function incEmpName(row){return String(incValue(row,['ชื่อพนักงาน','Employee Name','EmpName'])).trim();}
-function incPayPeriod(row){return String(incValue(row,['งวดจ่ายจริง','งวดจ่าย','Payment Period'])).trim();}
-function incSalesPeriod(row){return String(incValue(row,['งวดยอดขาย','งวดขาย','Sales Period'])).trim();}
-function incKey(row){return [normalizeEmpIdKey(incEmpId(row)),incPayPeriod(row)].join('|');}
-function incAmount(row){return incNumber(incValue(row,['IncentAmntPaid','Incentive','ยอด Incentive']));}
-function incBillNo(row){return String(incValue(row,['เลขที่บิล','DocuNo','DocNo','เลขที่เอกสาร'])).trim();}
-function incBillKey(row){return normalizeDocNo(incBillNo(row));}
-function incBillDate(row){return incText(incValue(row,['วันที่บิล','DocuDate','วันที่เอกสาร']));}
-function incCustomerName(row){return String(incValue(row,['ชื่อลูกค้า','CustName','Customer Name'])).trim();}
-function incCustomerCode(row){return String(incValue(row,['รหัสลูกค้า','CustCode','Customer Code'])).trim();}
-function incRowType(row){return String(incValue(row,['ประเภทแถว'])).trim();}
-function incRate(row){return incPercent(incValue(row,['Incentive %','อัตรา Incentive','Incentive Rate']));}
-
-let incView=null;
-
-function buildIncentiveRows(){
-  const sheets=data.inc?.sheets||{};
-  const groups=new Map();
-  const ensure=row=>{
-    const key=incKey(row);
-    if(!groups.has(key))groups.set(key,{key,empId:incEmpId(row),empName:incEmpName(row),period:incPayPeriod(row),sales:0,small:0,salesRows:[],smallRows:[]});
-    const item=groups.get(key);
-    if(!item.empName)item.empName=incEmpName(row);
-    return item;
-  };
-  (sheets.Incentive||[]).forEach(row=>{const item=ensure(row);item.sales+=incAmount(row);item.salesRows.push(row);});
-  (sheets['Incentive Smallware']||[]).forEach(row=>{const item=ensure(row);item.small+=incAmount(row);item.smallRows.push(row);});
-  return [...groups.values()].sort((a,b)=>b.period.localeCompare(a.period)||a.empId.localeCompare(b.empId));
-}
-
-function getFilteredIncentive(){
-  const period=document.getElementById('incPeriod').value;
-  const query=document.getElementById('incSearch').value.trim().toLowerCase();
-  return buildIncentiveRows().filter(row=>(!period||row.period===period)&&
-    (!query||[row.empId,row.empName].join(' ').toLowerCase().includes(query)));
-}
-
-function incSalesRule(rows){
-  // Incentive per 1,000,000 of target, e.g. "ล้านละ 5,000".
-  const rates=new Set(rows.flatMap(row=>row.salesRows).map(row=>{
-    const target=incNumber(incValue(row,['TargetPaid']));
-    return target>0?Math.round(incAmount(row)/(target/1e6)):null;
-  }).filter(rate=>rate>0));
-  return rates.size===1?'ล้านละ '+fmt([...rates][0],0):'จำนวน '+rows.filter(row=>row.sales).length+' คน';
-}
-
-function incPill(row,type){
-  const amount=type==='sales'?row.sales:row.small;
-  const hasRows=(type==='sales'?row.salesRows:row.smallRows).length>0;
-  if(!hasRows)return'<span class="inc-nil">—</span>';
-  const active=row.key===selectedIncentiveKey&&incentiveDetailType===type;
-  return `<button type="button" class="inc-pill${active?' active':''}" data-key="${escHtml(row.key)}" onclick="openIncentiveDetail(this.dataset.key,'${type}')">${fmt(amount,2)}</button>`;
-}
-
-function renderIncentive(){
-  if(!data.inc)return;
-  const rows=getFilteredIncentive();
-  if(!rows.some(row=>row.key===selectedIncentiveKey)){selectedIncentiveKey='';selectedSmallwareBillKey='';}
-  const totalSales=rows.reduce((sum,row)=>sum+row.sales,0);
-  const totalSmall=rows.reduce((sum,row)=>sum+row.small,0);
-  const smallRates=[...new Set(rows.flatMap(row=>row.smallRows).map(incRate).filter(Boolean))];
-  document.getElementById('incSalesKpi').textContent=fmt(totalSales,2);
-  document.getElementById('incSmallKpi').textContent=fmt(totalSmall,2);
-  document.getElementById('incTotalKpi').textContent=fmt(totalSales+totalSmall,2);
-  document.getElementById('incSalesSub').textContent=incSalesRule(rows);
-  document.getElementById('incSmallSub').textContent=smallRates.length===1?'Smallware · Incentive '+smallRates[0]:'Smallware';
-  document.getElementById('incCountSub').textContent=rows.length+' คน';
-  document.getElementById('incBody').innerHTML=rows.map(row=>`<tr class="${row.key===selectedIncentiveKey?'active':''}">
-    <td>${escHtml(row.empId||'—')}</td><td>${escHtml(row.empName||'—')}</td><td>${escHtml(row.period||'—')}</td>
-    <td class="num">${incPill(row,'sales')}</td><td class="num">${incPill(row,'smallware')}</td>
-    <td class="num inc-amount">${fmt(row.sales+row.small,2)}</td></tr>`).join('')||
-    '<tr><td colspan="6" class="inc-empty">ไม่พบข้อมูล Incentive</td></tr>';
-  renderIncentiveDetail(rows.find(row=>row.key===selectedIncentiveKey)||null);
-}
-
-function openIncentiveDetail(key,type){
-  selectedIncentiveKey=key;
-  incentiveDetailType=type;
-  selectedSmallwareBillKey='';
-  incCardSearch={};
-  renderIncentive();
-  document.getElementById('incDetailBody').scrollTop=0;
-}
-function closeIncentiveDetail(){
-  selectedIncentiveKey='';
-  selectedSmallwareBillKey='';
-  incCardSearch={};
-  renderIncentive();
-}
-
-function incentiveCards(summary,type){
-  const sheets=data.inc?.sheets||{};
-  const empKey=normalizeEmpIdKey(summary.empId);
-  const isSmall=type==='smallware';
-  const summaryRows=(isSmall?summary.smallRows:summary.salesRows).slice().sort((a,b)=>
-    incSalesPeriod(b).localeCompare(incSalesPeriod(a))||incCustomerName(a).localeCompare(incCustomerName(b),'th'));
-  return summaryRows.map((row,index)=>{
-    const salesPeriod=incSalesPeriod(row);
-    const belongs=detail=>normalizeEmpIdKey(incEmpId(detail))===empKey&&
-      incPayPeriod(detail)===summary.period&&incSalesPeriod(detail)===salesPeriod;
-    if(isSmall){
-      const customer=incCustomerCode(row);
-      const bills=new Map();
-      (sheets.Detail_Smallware||[]).forEach(line=>{
-        if(!belongs(line)||(customer&&incCustomerCode(line)!==customer))return;
-        const key=incBillKey(line)||'—';
-        if(!bills.has(key))bills.set(key,{key,billNo:incBillNo(line),date:incBillDate(line),customer:incCustomerName(line),lines:[],sale:0,incentive:0,search:''});
-        const bill=bills.get(key);
-        bill.lines.push(line);
-        bill.sale+=incNumber(incValue(line,['ยอดขาย Smallware']));
-        bill.incentive+=incAmount(line);
-        bill.search+=' '+[incValue(line,['รหัสสินค้า']),incValue(line,['ชื่อสินค้า'])].join(' ');
-      });
-      bills.forEach(bill=>{bill.search=[bill.billNo,bill.date,bill.customer,bill.search].join(' ').toLowerCase();});
-      return {key:'S'+index,type,summary:row,bills:[...bills.values()],adjustments:[]};
-    }
-    const rows=(sheets.Detail_Incentive||[]).filter(belongs);
-    const isBill=detail=>{const kind=incRowType(detail);return kind?kind.startsWith('บิล'):Boolean(incBillNo(detail));};
-    const bills=rows.filter(isBill).map(detail=>{
-      const bill={billNo:incBillNo(detail),date:incBillDate(detail),paidDate:incText(incValue(detail,['วันที่รับชำระ'])),
-        sale:incNumber(incValue(detail,['ยอดขาย'])),paid:incNumber(incValue(detail,['ยอดชำระ'])),
-        clawback:incRowType(detail).includes('ดึงคืน')};
-      bill.search=[bill.billNo,bill.date,bill.paidDate].join(' ').toLowerCase();
-      return bill;
-    });
-    const adjustments=rows.filter(detail=>!isBill(detail)&&incRowType(detail).includes('ดึงคืน'));
-    return {key:'T'+index,type,summary:row,bills,adjustments};
-  });
-}
-
-function renderIncentiveDetail(summary){
-  const head=document.getElementById('incDetailHead');
-  const body=document.getElementById('incDetailBody');
-  if(!summary){
-    incView=null;
-    head.innerHTML='<span class="inc-detail-title">รายละเอียด Incentive</span>';
-    body.innerHTML='<div class="inc-empty"><div><span class="inc-empty-icon">☝</span>เลือกยอดเงินในตารางเพื่อดูบิล</div></div>';
-    renderSmallwareBillPanel();
-    return;
-  }
-  const type=incentiveDetailType;
-  incView={summary,type,cards:incentiveCards(summary,type)};
-  head.innerHTML=`<button type="button" class="inc-icon-btn" onclick="closeIncentiveDetail()" aria-label="ปิดรายละเอียด" title="ปิด">←</button>
-    <span class="inc-detail-title">${escHtml(summary.empId)} · ${escHtml(summary.empName)} · งวดจ่าย ${escHtml(summary.period)}</span>
-    <span class="inc-detail-type">Incentive ${type==='smallware'?'Smallware':'ตามยอดขาย'}</span>`;
-  body.innerHTML=incView.cards.map(renderIncentiveCard).join('')||
-    '<div class="inc-empty"><div><span class="inc-empty-icon">🧾</span>ไม่พบรายการ Incentive</div></div>';
-  renderSmallwareBillPanel();
-}
-
-function renderIncentiveCard(card){
-  const row=card.summary;
-  const isSmall=card.type==='smallware';
-  const paidDate=incText(incValue(row,['วันที่ชำระครบ']));
-  const targetDate=incText(incValue(row,['วันที่แตะเป้า']));
-  const sub=(isSmall
-    ?[incCustomerCode(row),incCustomerName(row),'ยอดขาย '+fmt(incNumber(incValue(row,['ยอดขาย Smallware'])),2),
-      paidDate&&'ชำระครบ '+paidDate,incRate(row)]
-    :['ยอดขาย '+fmt(incNumber(incValue(row,['ยอดขาย'])),2),
-      'ชำระสะสม '+fmt(incNumber(incValue(row,['ยอดชำระสะสมวันแตะเป้า'])),2),targetDate&&'แตะเป้า '+targetDate]
-  ).filter(Boolean).join(' · ');
-  const remark=[incText(incValue(row,['Remark','หมายเหตุ'])),
-    ...card.adjustments.map(detail=>incRowType(detail)+' '+fmt(incAmount(detail),2)+(incBillNo(detail)?' ('+incBillNo(detail)+')':''))
-  ].filter(Boolean).join('\n');
-  return `<section class="inc-card">
-    <div class="inc-card-head"><span class="inc-period-chip">งวดขาย ${escHtml(incSalesPeriod(row)||'—')}</span>
-      <span class="inc-card-amount">Incentive ${fmt(incAmount(row),2)}</span><span class="inc-card-count">${fmt(card.bills.length,0)} บิล</span>
-      <input class="search-input" type="search" data-card="${card.key}" value="${escHtml(incCardSearch[card.key]||'')}" placeholder="${isSmall?'ค้นหาบิล ลูกค้า สินค้า':'ค้นหาเลขที่บิล'}" aria-label="ค้นหาบิล" oninput="searchIncentiveCard(this.dataset.card,this.value)"></div>
-    <div class="inc-card-sub">${escHtml(sub)}</div>
-    ${remark?`<details class="inc-remark"><summary>หมายเหตุการจ่าย</summary><div>${escHtml(remark)}</div></details>`:'<div class="inc-remark"></div>'}
-    <div class="inc-card-table" id="incCardTable-${card.key}">${renderIncentiveCardTable(card)}</div>
-  </section>`;
-}
-
-function renderIncentiveCardTable(card){
-  const query=(incCardSearch[card.key]||'').trim().toLowerCase();
-  const bills=card.bills.filter(bill=>!query||bill.search.includes(query));
-  const filtered=bills.length!==card.bills.length?' ('+fmt(bills.length,0)+' บิลที่ค้นหา)':'';
-  if(card.type==='smallware'){
-    const body=bills.map(bill=>{
-      const active=selectedSmallwareBillKey===card.key+'|'+bill.key;
-      return `<tr class="click${active?' active':''}" data-card="${card.key}" data-bill="${escHtml(bill.key)}" onclick="selectSmallwareBill(this.dataset.card,this.dataset.bill)">
-        <td class="inc-link">${escHtml(bill.billNo||'—')}</td><td>${escHtml(bill.date||'—')}</td><td>${escHtml(bill.customer||'—')}</td>
-        <td class="num">${fmt(bill.sale,2)}</td><td class="num">${fmt(bill.incentive,2)}</td></tr>`;
-    }).join('')||'<tr><td colspan="5" class="inc-empty">ไม่พบบิล</td></tr>';
-    return `<table class="inc-table"><thead><tr><th>เลขที่บิล</th><th>วันที่บิล</th><th>ลูกค้า</th><th class="num">ยอดขาย Smallware</th><th class="num">Incentive</th></tr></thead>
-      <tbody>${body}</tbody><tfoot><tr><th colspan="3">รวมรายการ${filtered}</th><th class="num">${fmt(bills.reduce((s,b)=>s+b.sale,0),2)}</th><th class="num">${fmt(bills.reduce((s,b)=>s+b.incentive,0),2)}</th></tr></tfoot></table>`;
-  }
-  const body=bills.map(bill=>`<tr><td>${escHtml(bill.billNo||'—')}${bill.clawback?'<span class="inc-tag">ดึงคืน</span>':''}</td><td>${escHtml(bill.date||'—')}</td><td>${escHtml(bill.paidDate||'—')}</td>
-    <td class="num">${fmt(bill.sale,2)}</td><td class="num">${fmt(bill.paid,2)}</td></tr>`).join('')||'<tr><td colspan="5" class="inc-empty">ไม่พบบิล</td></tr>';
-  return `<table class="inc-table"><thead><tr><th>เลขที่บิล</th><th>วันที่บิล</th><th>วันที่รับชำระ</th><th class="num">ยอดขาย</th><th class="num">ยอดชำระ</th></tr></thead>
-    <tbody>${body}</tbody><tfoot><tr><th colspan="3">รวมรายการ${filtered}</th><th class="num">${fmt(bills.reduce((s,b)=>s+b.sale,0),2)}</th><th class="num">${fmt(bills.reduce((s,b)=>s+b.paid,0),2)}</th></tr></tfoot></table>`;
-}
-
-function searchIncentiveCard(cardKey,value){
-  incCardSearch[cardKey]=value;
-  const card=incView?.cards.find(item=>item.key===cardKey);
-  const table=document.getElementById('incCardTable-'+cardKey);
-  if(card&&table)table.innerHTML=renderIncentiveCardTable(card);
-}
-function refreshIncentiveCardTables(){
-  (incView?.cards||[]).forEach(card=>{
-    const table=document.getElementById('incCardTable-'+card.key);
-    if(table)table.innerHTML=renderIncentiveCardTable(card);
-  });
-}
-function selectSmallwareBill(cardKey,billKey){
-  selectedSmallwareBillKey=cardKey+'|'+billKey;
-  refreshIncentiveCardTables();
-  renderSmallwareBillPanel();
-  document.getElementById('incBillBody').scrollTop=0;
-}
-function closeSmallwareBill(){
-  selectedSmallwareBillKey='';
-  refreshIncentiveCardTables();
-  renderSmallwareBillPanel();
-}
-
-function incMeta(label,value){
-  return `<div><dt>${escHtml(label)}</dt><dd>${escHtml(value||'—')}</dd></div>`;
-}
-function renderSmallwareBillPanel(){
-  const layout=document.getElementById('incLayout');
-  const head=document.getElementById('incBillHead');
-  const body=document.getElementById('incBillBody');
-  let card=null,bill=null;
-  if(incView?.type==='smallware'&&selectedSmallwareBillKey){
-    const split=selectedSmallwareBillKey.indexOf('|');
-    card=incView.cards.find(item=>item.key===selectedSmallwareBillKey.slice(0,split))||null;
-    bill=card?.bills.find(item=>item.key===selectedSmallwareBillKey.slice(split+1))||null;
-  }
-  layout.classList.toggle('with-bill',Boolean(bill));
-  if(!bill){head.innerHTML='';body.innerHTML='';return;}
-  const summary=card.summary;
-  const first=bill.lines[0]||{};
-  const pick=aliases=>incText(incValue(first,aliases))||incText(incValue(summary,aliases));
-  const rate=incRate(first)||incRate(summary);
-  const lines=bill.lines.slice().sort((a,b)=>incNumber(incValue(a,['ลำดับรายการ']))-incNumber(incValue(b,['ลำดับรายการ'])));
-  let eligible=0,excluded=0;
-  const rows=lines.map((line,index)=>{
-    const status=String(incValue(line,['สถานะคิด Incentive','สถานะ Incentive'])).trim();
-    const counted=!status||/^คิด/.test(status);
-    const sale=incNumber(incValue(line,['ยอดขาย Smallware']));
-    const amount=counted?sale:(sale||incNumber(incValue(line,['ยอดสุทธิรายการก่อนส่วนลดท้ายบิล'])));
-    if(counted)eligible+=amount;else excluded+=amount;
-    const reason=String(incValue(line,['สถานะบิลในงวด'])).trim();
-    const label=counted?'คิด Incentive'+(rate?' '+rate:''):(status||'ไม่คิด Incentive')+(reason?' · '+reason:'');
-    const discount=incValue(line,['สูตรส่วนลด','ส่วนลด']);
-    return `<tr><td class="num">${escHtml(incText(incValue(line,['ลำดับรายการ']))||index+1)}</td>
-      <td>${escHtml(incValue(line,['รหัสสินค้า'])||'—')}</td><td class="wrap">${escHtml(incValue(line,['ชื่อสินค้า'])||'—')}</td>
-      <td class="num">${incQty(incValue(line,['จำนวน']))}</td><td class="num">${fmt(incNumber(incValue(line,['ราคาต่อหน่วย','ราคา/หน่วย'])),2)}</td>
-      <td class="num">${escHtml(discount===''?'—':incPercent(discount,2))}</td>
-      <td><span class="inc-status${counted?'':' off'}">${escHtml(label)}</span></td><td class="num">${fmt(amount,2)}</td></tr>`;
-  }).join('')||'<tr><td colspan="8" class="inc-empty">ไม่พบรายการสินค้า</td></tr>';
-  head.innerHTML=`<button type="button" class="inc-back-btn" onclick="closeSmallwareBill()">← กลับไปรายการบิล</button><span class="inc-detail-title">รายละเอียดบิล ${escHtml(bill.billNo||'—')}</span>`;
-  body.innerHTML=`<dl class="inc-bill-meta">
-      ${incMeta('เลขที่บิล',bill.billNo)}${incMeta('วันที่บิล',bill.date)}${incMeta('งวดขาย',incSalesPeriod(summary))}${incMeta('งวดจ่ายจริง',incPayPeriod(summary))}
-      ${incMeta('พนักงาน',[incView.summary.empId,incView.summary.empName].filter(Boolean).join(' · '))}
-      ${incMeta('วันที่แตะเป้า',pick(['วันที่แตะเป้า']))}${incMeta('รหัสลูกค้า',pick(['รหัสลูกค้า']))}${incMeta('ชื่อลูกค้า',pick(['ชื่อลูกค้า']))}
-      ${incMeta('สาขา',pick(['สาขา']))}${incMeta('วันที่ชำระครบ',pick(['วันที่ชำระครบ']))}${incMeta('อัตรา Incentive',rate)}
-    </dl>
-    <div class="inc-section-title">รายการสินค้า (${lines.length})</div>
-    <div class="inc-items"><table class="inc-table"><thead><tr><th class="num">ลำดับ</th><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">ส่วนลด</th><th>สถานะ Incentive</th><th class="num">ยอดขาย</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>
-    <div class="inc-section-title">สรุปยอดบิล</div>
-    <div class="inc-bill-totals" style="padding-top:10px"><div class="inc-bill-total eligible"><span>คิด Incentive</span><strong>${fmt(eligible,2)}</strong></div><div class="inc-bill-total"><span>ไม่คิด Incentive</span><strong>${fmt(excluded,2)}</strong></div><div class="inc-bill-total"><span>ยอดขาย</span><strong>${fmt(eligible+excluded,2)}</strong></div></div>`;
-}
-
-function applyIncentiveFresh(res){
-  if(!res)return;
-  const firstLoad=!data.inc;
-  data.inc=res;
-  fillSelect('incPeriod',res.periods||[],'ทุกงวด');
-  const period=document.getElementById('incPeriod');
-  if(firstLoad&&!period.value&&res.periods?.length)period.value=res.periods[0];
-  renderIncentive();
 }
 
 // ─── Sale Support ─────────────────────────────────────────────
@@ -3262,7 +3503,7 @@ function technicianQuarterMonths(quarter){
 function fillTechnicianQuarterFilter(periods){
   const select=document.getElementById('techQuarter');
   const previous=select.value;
-  const current=technicianQuarter(getCurrentCalendarPeriod());
+  const current=technicianQuarter(syncDashboardPeriod());
   const quarters=[...new Set([current,...periods.map(technicianQuarter)])].sort().reverse();
   select.replaceChildren(...quarters.map(quarter=>new Option(quarter.replace('-',' '),quarter)));
   if(manualPeriodFilters.has('techQuarter')&&quarters.includes(previous)){
@@ -4272,7 +4513,6 @@ function applyCommissionFresh(res){
   if(!res)return;
   clearCommissionBillCache();
   data.com=res;
-  setCommissionKpis(res.rows||[]);
   fillDefaultPeriodFilter('comPeriod',res.periods);
   fillSelect('comBranch',res.branches,'ทุกสาขา');
   buildMsDropdown('com',getCommissionEmployeeList(res));

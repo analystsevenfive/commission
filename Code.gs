@@ -4,7 +4,7 @@
 // FIX:
 // - แก้แท็บ Commission / Report / Detail ไม่ขึ้นข้อมูล
 // - ปรับให้ลื่นขึ้น โดย cache เฉพาะข้อมูลขนาดเล็ก
-// - เพิ่ม getDeliveryDates: ดึงวันที่ส่งของจาก Bills sheet โดยคงค่า ApproveStatus เดิม
+// - เพิ่ม getDeliveryDates: ดึงวันที่ส่งของจาก Bills และ Archive โดยคงค่า ApproveStatus เดิม
 // - ปรับ bulkApprove เป็น batch + flush เพื่อลดเวลา save และให้ Report เห็น Approved ทันที
 // - เพิ่มสถานะ DELETED สำหรับ EmpRate: ซ่อนจากหน้า EmpRate / Report / Export และไม่ Sync กลับมาเป็น NEW
 // ============================================================
@@ -15,8 +15,6 @@ const SHEET_REPORT   = 'Report Commission';
 const SHEET_DETAIL   = 'Detail Commission';
 const SHEET_OVERDUE  = 'Overdue';
 const COMMISSION_EXCEL_ID = '1Jw8p6vna7U7kb9iXkCS39-VQ5U71Pos4';
-const INCENTIVE_EXCEL_ID = '138Qp3LplJ1zz2ZiJvBqy7_qJ-dVo3VWE';
-const INCENTIVE_SHEETS = ['Incentive', 'Detail_Incentive', 'Incentive Smallware', 'Detail_Smallware'];
 const COMMISSION_EXCEL_COLUMNS = {
   [SHEET_REPORT]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'คิดค่าคอม0.5', 'คิดค่าคอมปกติ', 'RefDocuNo', 'lastinvno'],
   [SHEET_DETAIL]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'สถานะค่าคอม', 'CommisAmnt'],
@@ -27,7 +25,6 @@ const TEAM_OR_RATE = 0.01;
 let commissionExcelWorkbookCache_ = null;
 let commissionExcelFile_ = null;
 let commissionExcelRevision_ = null;
-let incentiveExcelWorkbookCache_ = null;
 const commissionExcelRowsByName_ = new Map();
 const COMMISSION_EXCEL_CACHE_PART_SIZE = 75000;
 const COMMISSION_EXCEL_CACHE_MAX_PARTS = 24;
@@ -37,6 +34,7 @@ const SHEET_APPROVE  = 'ApproveStatus';
 
 const BILL_SPREADSHEET_ID = '1gdQfJjVaYF21QzvZNDuNLuMrqBiSv56Jerw0ei_DAJ8';
 const BILL_SHEET_NAME     = 'Bills';
+const BILL_ARCHIVE_SHEET_NAME = 'Archive';
 
 // ─── Approver credentials ────────────────────────────────────
 const APPROVERS = {
@@ -185,8 +183,12 @@ function commissionCachedExcelRows_(name) {
 function commissionExcelWorkbook_() {
   if (commissionExcelWorkbookCache_) return commissionExcelWorkbookCache_;
 
+  return commissionExcelWorkbookCache_ = readDashboardWorkbook_(getCommissionExcelFile_());
+}
+
+function readDashboardWorkbook_(file) {
   // Read the Excel bytes in memory. No Drive files are created or changed.
-  const blob = getCommissionExcelFile_().getBlob();
+  const blob = file.getBlob();
   const entries = new Map(Utilities.unzip(blob.setContentType('application/zip'))
     .map(entry => [entry.getName(), entry]));
 
@@ -229,54 +231,7 @@ function commissionExcelWorkbook_() {
   const styles = [...parts.values()].find(part => part.type === 'styles');
   const dateStyles = styles ? xlsxDateStyles_(readXml(styles.path)) : [];
   const date1904 = /^(1|true)$/i.test(xlsxAttribute_(workbook.getChild('workbookPr', ns), 'date1904'));
-  commissionExcelWorkbookCache_ = {entries, sheets, strings, dateStyles, date1904, dates: new Map()};
-  return commissionExcelWorkbookCache_;
-}
-
-function incentiveExcelWorkbook_() {
-  if (incentiveExcelWorkbookCache_) return incentiveExcelWorkbookCache_;
-  const blob = DriveApp.getFileById(INCENTIVE_EXCEL_ID).getBlob();
-  const entries = new Map(Utilities.unzip(blob.setContentType('application/zip'))
-    .map(entry => [entry.getName(), entry]));
-  const readXml = path => {
-    const entry = entries.get(path);
-    if (!entry) throw new Error('ไฟล์ Incentive ขาดส่วนประกอบ ' + path);
-    return XmlService.parse(entry.getDataAsString('UTF-8')).getRootElement();
-  };
-  const packageRels = readXml('_rels/.rels');
-  const office = packageRels.getChildren('Relationship', packageRels.getNamespace())
-    .find(rel => xlsxAttribute_(rel, 'Type').endsWith('/officeDocument'));
-  if (!office) throw new Error('ไม่พบสมุดงานในไฟล์ Incentive');
-  const workbookPath = xlsxPartPath_('', xlsxAttribute_(office, 'Target'));
-  const directory = workbookPath.slice(0, workbookPath.lastIndexOf('/') + 1);
-  const rels = readXml(directory + '_rels/' + workbookPath.slice(directory.length) + '.rels');
-  const parts = new Map(rels.getChildren('Relationship', rels.getNamespace())
-    .filter(rel => xlsxAttribute_(rel, 'TargetMode') !== 'External')
-    .map(rel => [xlsxAttribute_(rel, 'Id'), {
-      type: xlsxAttribute_(rel, 'Type').split('/').pop(),
-      path: xlsxPartPath_(directory, xlsxAttribute_(rel, 'Target'))
-    }]));
-  const workbook = readXml(workbookPath);
-  const ns = workbook.getNamespace();
-  const sheets = new Map();
-  workbook.getChild('sheets', ns).getChildren('sheet', ns).forEach(sheet => {
-    const id = sheet.getAttributes().find(attribute => attribute.getName() === 'id');
-    const part = parts.get(id?.getValue());
-    if (part?.type === 'worksheet') sheets.set(xlsxAttribute_(sheet, 'name'), part.path);
-  });
-  const sharedStrings = [...parts.values()].find(part => part.type === 'sharedStrings');
-  const strings = [];
-  if (sharedStrings) {
-    const xml = entries.get(sharedStrings.path).getDataAsString('UTF-8');
-    for (const item of xml.matchAll(/<(?:[\w.-]+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?si\s*>)/g)) {
-      strings.push(xlsxRichText_(item[1] || ''));
-    }
-  }
-  const styles = [...parts.values()].find(part => part.type === 'styles');
-  const dateStyles = styles ? xlsxDateStyles_(readXml(styles.path)) : [];
-  const date1904 = /^(1|true)$/i.test(xlsxAttribute_(workbook.getChild('workbookPr', ns), 'date1904'));
-  incentiveExcelWorkbookCache_ = {entries, sheets, strings, dateStyles, date1904, dates: new Map()};
-  return incentiveExcelWorkbookCache_;
+  return {entries, sheets, strings, dateStyles, date1904, dates: new Map()};
 }
 
 function xlsxAttribute_(element, name) {
@@ -351,15 +306,7 @@ function xlsxCellValue_(attributes, xml, workbook) {
   return workbook.dates.get(number);
 }
 
-function commissionExcelRows_(name, limit = Infinity) {
-  return xlsxRows_(commissionExcelWorkbook_(), name, limit);
-}
-
-function incentiveExcelRows_(name, limit = Infinity) {
-  return xlsxRows_(incentiveExcelWorkbook_(), name, limit);
-}
-
-function xlsxRows_(workbook, name, limit = Infinity) {
+function commissionExcelRows_(name, limit = Infinity, workbook = commissionExcelWorkbook_(), visit = null) {
   const path = workbook.sheets.get(name);
   const entry = workbook.entries.get(path);
   if (!entry) throw new Error('ไม่พบชีต ' + name + ' ในไฟล์ Excel ต้นทาง');
@@ -388,7 +335,8 @@ function xlsxRows_(workbook, name, limit = Infinity) {
       const value = xlsxCellValue_(cell[1], cell[2] || '', workbook);
       if (value !== '') row[column - 1] = value;
     }
-    if (row.length) rows[rowNumber - 1] = row;
+    if (row.length && visit) visit(row,rowNumber);
+    else if (row.length) rows[rowNumber - 1] = row;
   }
   if (rows.length && !rows[0]) throw new Error('ไม่พบหัวตารางในแถวแรกของชีต ' + name);
   return rows;
@@ -406,37 +354,6 @@ function sheetToObjects(sheet) {
     headers.forEach((h, i) => { if (h) obj[h] = row[i] ?? ''; });
     return obj;
   });
-}
-
-function incentiveObjects_(name) {
-  const rows = incentiveExcelRows_(name).filter(Boolean);
-  if (rows.length < 2) return [];
-  const headers = rows[0].map(value => String(value ?? '').trim());
-  return rows.slice(1).filter(row => row?.some(value => value !== '' && value != null)).map(row => {
-    const item = {};
-    headers.forEach((header, index) => {
-      if (!header) return;
-      const value = row[index];
-      item[header] = value instanceof Date
-        ? Utilities.formatDate(value, Session.getScriptTimeZone(), 'dd/MM/yyyy')
-        : value ?? '';
-    });
-    return item;
-  });
-}
-
-function getIncentiveData(sessionToken) {
-  if (getCommissionSession_(sessionToken).loginType !== 'approver') {
-    throw new Error('แท็บ Incentive สำหรับ Approver เท่านั้น');
-  }
-  const sheets = {};
-  INCENTIVE_SHEETS.forEach(name => { sheets[name] = incentiveObjects_(name); });
-  const summary = sheets.Incentive || [];
-  const periods = [...new Set(summary.map(row => String(getValueByKeys(row,
-    ['งวดจ่ายจริง', 'งวดจ่าย', 'Payment Period'], '')).trim()).filter(Boolean))].sort().reverse();
-  const updatedAt = summary.map(row => getValueByKeys(row, ['Data Update', 'DataUpdate'], ''))
-    .find(Boolean) || '';
-  return {sheets, periods, updatedAt};
 }
 
 function formatDate(d) {
@@ -1483,7 +1400,7 @@ function getShopeeLazadaViewRows_(reportRows, visibleIds, empRates, ratesByKey, 
         group.base / 2, totalComm / 2, own?.totalSale || 0, own?.totalOr || 0, 3);
       if (commissionBreakdownMatches_(summary, selection)) {
         const extras = (own?.bills || []).filter(bill => bill.sale || bill.or)
-          .map(bill => ({...bill, amnt: 0, limitedBase: 0, regularBase: 0, limitedRate: 0, comRate: 0, comm: 0}));
+          .map(bill => ({...bill, supportLimitedBase:bill.limitedBase, supportRegularBase:bill.regularBase, amnt: 0, limitedBase: 0, regularBase: 0, limitedRate: 0, comRate: 0, comm: 0}));
         summary.bills = [...(group.bills || []), ...extras];
       }
       individual.push(summary);
@@ -1493,10 +1410,53 @@ function getShopeeLazadaViewRows_(reportRows, visibleIds, empRates, ratesByKey, 
 }
 
 // ─── Tab 1: Commission ───────────────────────────────────────
+function attachHalfPercentRemarks_(summaries) {
+  const groups=new Map();
+  const key=(period,doc,branch,id)=>JSON.stringify([period,detailBillKey_(doc,branch),normalizeEmpIdKey(id)]);
+  for(const summary of summaries){
+    for(const bill of summary.bills||[]){
+      if(!bill.docuNo || bill.rejectedRefDocuNo)continue;
+      const targets=[bill.limitedBase,bill.regularBase];
+      [bill.limitedRate,bill.comRate].forEach((rate,i)=>{
+        if(Math.abs(Number(rate)-0.5)>1e-9||!Number.isFinite(Number(rate))||!targets[i])return;
+        const k=key(summary.period,bill.docuNo,bill.branch,bill.sourceEmpId);
+        if(!groups.has(k))groups.set(k,[new Set(),new Set(),[]]);
+        groups.get(k)[i].add(bill);
+      });
+    }
+  }
+  if(!groups.size)return;
+  for(const item of sheetToObjects(getSheet(SHEET_DETAIL))){
+    const group=groups.get(key(detailBillPeriod_(item),item.DocuNo,item['สาขา'],getEmpIdFromRow(item)));
+    if(!group)continue;
+    const pool=['คิดคอม0.5','คิดคอมปกติ'].indexOf(detailCommissionStatus_(item['สถานะค่าคอม']));
+    if(pool<0||!group[pool].size)continue;
+    const amount=commissionAmount_(item.CommisAmnt);
+    if(amount)group[2].push({pool,amount,code:String(item.GoodCode??'').trim()||'(ไม่ระบุรหัส)'});
+  }
+  const fmt=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  for(const [limited,regular,items] of groups.values()){
+    const totals=[0,0];
+    items.forEach(x=>totals[x.pool]+=x.amount);
+    for(const bill of new Set([...limited,...regular])){
+      const targets=[limited.has(bill)?bill.limitedBase:0,regular.has(bill)?bill.regularBase:0];
+      const notes=[];
+      for(const {pool,amount,code} of items){
+        if(!targets[pool]||Math.abs(totals[pool])<1e-9)continue;
+        const base=amount*(targets[pool]/totals[pool]);
+        notes.push('ขายรหัสสินค้า '+code+' = '+fmt.format(base)+' คิดคอม 0.5% = '+fmt.format(base*0.005));
+      }
+      if(targets.some((v,i)=>v&&Math.abs(totals[i])<1e-9))notes.push('ตรวจสอบรายละเอียดสินค้า 0.5% ใน Detail Commission');
+      bill.halfPercentRemark=notes.join('\n');
+    }
+  }
+}
+
 function getCommissionData(sessionToken, withBreakdowns) {
   const session = getCommissionSession_(sessionToken);
   const result = getCommissionData_(getCommissionSessionIds_(session, false), withBreakdowns === true ? {all: true} : null);
   if (withBreakdowns !== true) return result;
+  attachHalfPercentRemarks_(result.rows);
   const groups = new Map();
   result.rows.forEach(row => {
     const key = JSON.stringify([normalizeEmpIdKey(row.empId), row.period]);
@@ -1535,6 +1495,7 @@ function getCommissionBreakdownForSession_(session, empId, period, branch, sheet
   }
   const rows = getCommissionData_(visibleIds, selection, sheets).rows
     .filter(row => commissionBreakdownMatches_(row, selection));
+  if (!sheets) attachHalfPercentRemarks_(rows);
   return commissionBreakdownFromRows_(rows);
 }
 
@@ -1555,7 +1516,7 @@ function commissionBreakdownFromRows_(rows) {
         rows: bills,
         totalAmnt: round2(group.reduce((sum, row) => sum + row.totalAmnt, 0)),
         totalComm: group.reduce((sum, row) => sum + row.totalComm, 0),
-        totalSale: round2(group.reduce((sum, row) => sum + row.totalSale, 0)),
+        totalSale: group.reduce((sum, row) => sum + row.totalSale, 0),
         totalOr: round2(bills.reduce((sum, bill) => sum + bill.or, 0)),
         moneyDecimals: group.some(row => row.moneyDecimals === 3) ? 3 : 2
       };
@@ -1594,7 +1555,8 @@ function commissionBreakdownMatches_(summary, selection) {
     (!selection.branch || branch === selection.branch);
 }
 
-function commissionBreakdownBill_(row, bases, factor, comm, sale, or, rejectedRefDocuNo) {
+function commissionBreakdownBill_(row, bases, factor, comm, sale, or, rejectedRefDocuNo, supportFactor=0) {
+  const saleFactor=rejectedRefDocuNo?0:Number(supportFactor||0);
   const includedBases = rejectedRefDocuNo ? EXCLUDED_COMMISSION_BASES : bases;
   const includedRate = rejectedRefDocuNo ? 0 : factor;
   return {
@@ -1606,6 +1568,8 @@ function commissionBreakdownBill_(row, bases, factor, comm, sale, or, rejectedRe
     refDocuNo: String(row.RefDocuNo ?? '').trim(),
     lastinvno: String(row.lastinvno ?? '').trim(),
     branch: String(row['สาขา'] || '').trim(),
+    custId: String(row['รหัสลูกค้า'] ?? '').trim(),
+    saleFactor, saleLimitedFactor: Math.min(saleFactor, COMMISSION_LIMITED_RATE),
     amnt: includedBases.limited + includedBases.regular,
     limitedBase: includedBases.limited, regularBase: includedBases.regular,
     limitedRate: Math.min(includedRate, COMMISSION_LIMITED_RATE) * 100,
@@ -1696,7 +1660,7 @@ function groupBBTechnicianCommission_(rows) {
       });
     }
   });
-  groups.forEach(group => fields.forEach(field => { group[field] = round2(group[field]); }));
+  groups.forEach(group => fields.forEach(field => { if(field !== 'totalSale') group[field] = round2(group[field]); }));
   return result;
 }
 
@@ -1707,6 +1671,43 @@ function commissionSummaryEmpId_(empId) {
   return empId;
 }
 
+// Match Commission_History.COMBINED_SALES_COMMISSION by commission period.
+// Keep original rows intact for bill, product, credit-note and approval lookups.
+const DEALER_COMBINATION_ = Object.freeze({
+  start:'2026-12', source:'0126049', recipient:'0126052', factor:0.003
+});
+
+function combinedDealerBill_(sourceId,period){
+  const rule=DEALER_COMBINATION_;
+  return (sourceId===rule.source||sourceId===rule.recipient) &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(period) && period>=rule.start;
+}
+
+function dealerReportRows_(rows,visibleIds){
+  if(!visibleIds?.length)return filterByVisible(rows,visibleIds);
+  const allowed=new Set(visibleIds.map(normalizeEmpIdKey));
+  return rows.filter(row=>{
+    const source=getEmpIdFromRow(row);
+    if(COMMISSION_EXCLUDED_EMP_KEYS.has(normalizeEmpIdKey(source)))return false;
+    const owner=source===DEALER_COMBINATION_.source&&combinedDealerBill_(source,detailBillPeriod_(row))
+      ? DEALER_COMBINATION_.recipient : source;
+    return allowed.has(normalizeEmpIdKey(owner));
+  });
+}
+
+function combinedDealerInfo_(source,period,rates,byKey){
+  if(!combinedDealerBill_(source,period))return null;
+  const id=DEALER_COMBINATION_.recipient;
+  const payee=commissionSourceRate_(rates,id,byKey);
+  return {id,name:String(payee?.name||'').trim()||'ธนบรรณ ลาภเจริญชัย',
+    branch:String(payee?.branch||'').trim()||'BK'};
+}
+
+function combinedDealerRate_(sourceRate){
+  // Support is a source contribution only. Individual shares come from Commission_History.
+  return {...sourceRate,comFactor:DEALER_COMBINATION_.factor,comRate:0.3,orFactor:0,orRate:0};
+}
+
 function getCommissionData_(visibleIds, selection, sheets) {
   const approveMap = getApproveMap_();
   const reportRows = sheets ? sheets[SHEET_REPORT] : sheetToObjects(getSheet(SHEET_REPORT));
@@ -1715,7 +1716,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
   const ratesByKey = new Map(Object.entries(empRates).map(([id, rate]) => [normalizeEmpIdKey(id), rate]));
   const overdueKeyMap = getOverdueKeyMap(sheets?.[SHEET_OVERDUE]);
   const deletedMap = getDeletedEmpIdMap();
-  const filtered   = filterByVisible(reportRows, visibleIds);
+  const filtered   = dealerReportRows_(reportRows, visibleIds);
 
   const agg = {};
 
@@ -1729,19 +1730,22 @@ function getCommissionData_(visibleIds, selection, sheets) {
     if (!rejectedRefDocuNo && !bases.limited && !bases.regular) return;
 
     const paidStatus = !rejectedRefDocuNo && isPaidReportRow(r, approveMap, overdueKeyMap) ? 'PAID' : 'UNPAID';
-    const summaryEmpId = commissionSummaryEmpId_(empId);
-    const summaryBranch = normalizeEmpIdKey(empId) === normalizeEmpIdKey(KANYAPHAT_EMP_ID) &&
+    const dealer=combinedDealerInfo_(empId,period,empRates,ratesByKey);
+    if(dealer && (isEmpRateDeleted(dealer.id,deletedMap)||!commissionSourceRate_(empRates,empId,ratesByKey)))return;
+    const summaryEmpId = dealer ? dealer.id : commissionSummaryEmpId_(empId);
+    const summaryBranch = dealer ? dealer.branch : normalizeEmpIdKey(empId) === normalizeEmpIdKey(KANYAPHAT_EMP_ID) &&
       ['PK', 'SM'].includes(normalizeCompany(branch)) ? 'PK' : branch;
     const aggKey = summaryEmpId + '|' + period + '|' + summaryBranch + '|' + paidStatus;
 
-    const rate = commissionSourceRate_(empRates, empId, ratesByKey) || {
+    const baseRate = commissionSourceRate_(empRates, empId, ratesByKey) || {
       comRate: 0, saleRate: 0, orRate: 0,
       comFactor: 0, saleFactor: 0, orFactor: 0
     };
 
+    const rate=dealer ? combinedDealerRate_(baseRate) : baseRate;
     // Accumulate the unrounded bill commission before rounding the employee summary.
     const lineComm = commissionAtRate_(bases, rate.comFactor);
-    const lineSale = round2(commissionAtRate_(bases, rate.saleFactor));
+    const lineSale = commissionAtRate_(bases, rate.saleFactor);
     // OR ของลูกทีมย้ายไปแสดงที่ผู้รับ ไม่แสดงซ้ำใต้ลูกทีม
     const lineOr = OR_TRANSFER_FROM_IDS.includes(empId)
       ? 0
@@ -1751,7 +1755,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
       agg[aggKey] = {
         empId: summaryEmpId,
         period,
-        empName: summaryEmpId === WAL_SUMMARY_EMP_ID ? WAL_SUMMARY_EMP_NAME : (r['ชื่อพนักงาน'] || ''),
+        empName: dealer ? dealer.name : summaryEmpId === WAL_SUMMARY_EMP_ID ? WAL_SUMMARY_EMP_NAME : (r['ชื่อพนักงาน'] || ''),
         branch: summaryBranch,
         paidStatus,
         totalAmnt: 0,
@@ -1767,7 +1771,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
     if (commissionBreakdownMatches_(agg[aggKey], selection)) {
       const summary = agg[aggKey];
       (summary.bills || (summary.bills = [])).push(
-        commissionBreakdownBill_(r, bases, rate.comFactor, lineComm, lineSale, lineOr, rejectedRefDocuNo));
+        commissionBreakdownBill_(r, bases, rate.comFactor, lineComm, lineSale, lineOr, rejectedRefDocuNo, rate.saleFactor));
     }
 
     if (rejectedRefDocuNo) return;
@@ -1837,7 +1841,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
     ...r,
     totalAmnt: round2(r.totalAmnt),
     totalComm: roundCommissionAmount_(r.totalComm),
-    totalSale: round2(r.totalSale),
+    totalSale: r.totalSale,
     totalOr: round2(r.totalOr),
     paidComm: roundCommissionAmount_(r.paidComm),
     unpaidAmnt: round2(r.unpaidAmnt),
@@ -1883,7 +1887,7 @@ function getReportData_(visibleIds) {
   const deletedMap = getDeletedEmpIdMap();
   // Keep each source sale under its actual salesperson. Team OR is credited
   // once to employee 0114166 through separate OR-only report rows below.
-  const filtered   = filterByVisible(reportRows, visibleIds);
+  const filtered   = dealerReportRows_(reportRows, visibleIds);
 
   const rows = [];
   const sharedIds = new Map(SP_EMP_IDS.map(id => [normalizeEmpIdKey(id), id]));
@@ -1899,7 +1903,9 @@ function getReportData_(visibleIds) {
 
     const sourceRate = commissionSourceRate_(empRates, empId, ratesByKey);
     const isShared = Boolean(sharedId && sourceRate && !isEmpRateDeleted(sharedId, deletedMap));
-    const rate = sourceRate || {
+    const dealer=combinedDealerInfo_(empId,detailBillPeriod_(r),empRates,ratesByKey);
+    if(dealer && (!sourceRate||isEmpRateDeleted(dealer.id,deletedMap)))return;
+    const rate = dealer ? combinedDealerRate_(sourceRate) : sourceRate || {
       comRate: 0, saleRate: 0, orRate: 0,
       comFactor: 0, saleFactor: 0, orFactor: 0
     };
@@ -1908,9 +1914,10 @@ function getReportData_(visibleIds) {
       docuNo: String(r['DocuNo'] || '').trim(),
       docuDate: formatDate(r['DocuDate']),
       customer: r['ชื่อลูกค้า'] || '',
-      empId,
-      empName: r['ชื่อพนักงาน'] || '',
-      branch,
+      empId: dealer ? dealer.id : empId,
+      empName: dealer ? dealer.name : r['ชื่อพนักงาน'] || '',
+      branch: dealer ? dealer.branch : branch,
+      ...(dealer ? {sourceEmpId:empId,sourceEmpName:r['ชื่อพนักงาน']||'',sourceBranch:branch} : {}),
       isShopeeLazada: isShared,
       period: detailBillPeriod_(r),
       amnt: round2(bases.total),
@@ -1920,7 +1927,7 @@ function getReportData_(visibleIds) {
       saleRate: rate.saleRate,
       orRate: rate.orRate,
       comm: commissionAtRate_(bases, isShared ? 0.01 : rate.comFactor),
-      sale: round2(commissionAtRate_(bases, rate.saleFactor)),
+      sale: commissionAtRate_(bases, rate.saleFactor),
       // OR ของทีม 3 คนโอนไปแสดงในบรรทัด OR-only ของเพ็ญศิริด้านล่าง
       or: OR_TRANSFER_FROM_IDS.includes(empId) ? 0 : round2(bases.total * rate.orFactor)
     });
@@ -1968,7 +1975,7 @@ function getReportData_(visibleIds) {
       totalAmnt: round2(rows.reduce((s, r) => s + r.amnt, 0)),
       totalComm: Number(rows.reduce((sum, row) => sum + row.comm, 0)
         .toLocaleString('en-US', {useGrouping: false, maximumFractionDigits: 2})),
-      totalSale: round2(rows.reduce((s, r) => s + r.sale, 0)),
+      totalSale: rows.reduce((s, r) => s + r.sale, 0),
       totalOr: round2(rows.reduce((s, r) => s + r.or, 0))
     },
     rows,
@@ -2031,8 +2038,7 @@ function getOverdueData_(visibleIds, includeBillDeliveryDates = false) {
     const missingDates = rows.filter(row => !row.delivDate);
     const deliveryDates = getDeliveryDatesByList_(missingDates.map(row => ({docNo: row.docuNo, branch: row.branch})), true);
     missingDates.forEach(row => {
-      row.delivDate = deliveryDates[makeDeliveryKey(row.docuNo, row.branch)] ||
-        deliveryDates[normalizeDocNo(row.docuNo)] || '';
+      row.delivDate = deliveryDates[makeDeliveryKey(row.docuNo, row.branch)] || '';
     });
   }
 
@@ -2156,7 +2162,8 @@ function detailDocumentForPeriod_(periods, period) {
 function getDetailData_(visibleIds, target, sheets, approveMap = getApproveMap_()) {
   const readRows = sheetName => {
     if (sheets) return sheets[sheetName] || [];
-    const rows = filterByVisible(sheetToObjects(getSheet(sheetName)), visibleIds);
+    const raw=sheetToObjects(getSheet(sheetName));
+    const rows=target ? filterByVisible(raw,visibleIds) : dealerReportRows_(raw,visibleIds);
     return target ? rows.filter(row => detailBillKey_(
       getValueByKeys(row, ['DocuNo', 'DocNo', 'เลขที่เอกสาร'], ''),
       getValueByKeys(row, ['สาขา', 'Branch', 'BrchCode'], '')) === target.key) : rows;
@@ -2258,13 +2265,9 @@ function getDetailData_(visibleIds, target, sheets, approveMap = getApproveMap_(
   };
 }
 
-// ─── Delivery Dates from Bills Sheet ─────────────────────────
-// ดึงวันที่ส่งของจาก Spreadsheet Bills ใหม่
-// Bills: docuno = col B, company = col E, senddate_actual = col U
-// ลำดับการใช้งานฝั่งหน้าเว็บ:
-// 1) ApproveStatus.วันที่ส่งของ
-// 2) Bills.senddate_actual
-// 3) ว่าง
+// ─── Delivery Dates from Bills and Archive ─────────────────────
+// ลำดับการใช้วันที่ส่งของ: ApproveStatus → Bills → Archive
+// ทั้งสองชีต: B = docuno, E = company, U = senddate_actual
 function normalizeDocNo(v) {
   return String(v || '').trim().replace(/\s+/g, '').toUpperCase();
 }
@@ -2292,85 +2295,67 @@ function parseDeliveryRequestItem(item) {
   };
 }
 
-function buildDeliveryTargets(items) {
-  const docTargets = {};
-  const pairTargets = {};
+function readDeliveryDateMap_(targetKeys = null) {
+  const ss = SpreadsheetApp.openById(BILL_SPREADSHEET_ID);
+  const dates = {};
+  let foundSheet = false;
 
-  (items || []).forEach(item => {
-    const parsed = parseDeliveryRequestItem(item);
-    if (!parsed.docNo) return;
+  for (const sheetName of [BILL_SHEET_NAME, BILL_ARCHIVE_SHEET_NAME]) {
+    if (targetKeys && [...targetKeys].every(key => dates[key])) break;
 
-    docTargets[parsed.docNo] = true;
-    if (parsed.company) pairTargets[parsed.docNo + '|' + parsed.company] = true;
-  });
+    const sheet = ss.getSheetByName(sheetName);
+    if (!sheet) continue;
+    foundSheet = true;
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) continue;
 
-  return {
-    docTargets: docTargets,
-    pairTargets: pairTargets,
-    cacheSeed: Object.keys(pairTargets).sort().join('|') + '::' + Object.keys(docTargets).sort().join('|')
-  };
+    const sheetDates = Object.create(null);
+    const rows = sheet.getRange(2, 2, lastRow - 1, 20).getValues();
+    for (const row of rows) {
+      const docNo = normalizeDocNo(row[0]);
+      if (!docNo) continue;
+
+      const company = normalizeCompany(row[3]);
+      const pairKey = makeDeliveryKey(docNo, company);
+      const matchPair = company && !dates[pairKey] && (!targetKeys || targetKeys.has(pairKey));
+      // คีย์เลขที่บิลอย่างเดียวใช้กับการเรียกที่ไม่ได้ส่ง company
+      const matchDoc = !dates[docNo] && !sheetDates[docNo] && (!targetKeys || targetKeys.has(docNo));
+      if (!matchPair && !matchDoc) continue;
+
+      const deliveryDate = formatDate(row[19]);
+      if (!deliveryDate) continue;
+
+      if (matchPair) sheetDates[pairKey] = deliveryDate;
+      if (matchDoc) sheetDates[docNo] = deliveryDate;
+    }
+    Object.assign(dates, sheetDates);
+  }
+
+  if (!foundSheet) throw new Error('ไม่พบชีต Bills และ Archive');
+  return dates;
 }
 
 function getDeliveryDatesByList_(docNos, fresh = false) {
   try {
-    if (!docNos || !docNos.length) return {};
+    const targetKeys = new Set();
+    for (const item of docNos || []) {
+      const {docNo, company} = parseDeliveryRequestItem(item);
+      if (docNo) targetKeys.add(makeDeliveryKey(docNo, company));
+    }
+    if (!targetKeys.size) return {};
 
-    const targets = buildDeliveryTargets(docNos);
-    const docKeys = Object.keys(targets.docTargets);
-    if (!docKeys.length) return {};
-
-    const cacheKey = 'BILLS_DELIV_BY_LIST_' + Utilities.base64EncodeWebSafe(
-      Utilities.computeDigest(
-        Utilities.DigestAlgorithm.MD5,
-        targets.cacheSeed
-      )
+    const cacheKey = 'BILLS_ARCHIVE_DELIV_BY_LIST_' + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([...targetKeys].sort()))
     ).slice(0, 40);
-
     const cached = fresh ? null : cacheGetJson(cacheKey);
     if (cached) return cached;
 
-    const ss = SpreadsheetApp.openById(BILL_SPREADSHEET_ID);
-    const sh = ss.getSheetByName(BILL_SHEET_NAME);
-    if (!sh) {
-      if (fresh) throw new Error('ไม่พบชีต Bills สำหรับตรวจสอบวันที่ส่งของ');
-      return {};
-    }
-
-    const lastRow = sh.getLastRow();
-    if (lastRow < 2) return {};
-
-    // Read B:U once for performance.
-    // B = docuno, E = company, U = senddate_actual
-    const vals = sh.getRange(2, 2, lastRow - 1, 20).getValues();
-
-    const map = {};
-    for (let i = 0; i < vals.length; i++) {
-      const docNo = normalizeDocNo(vals[i][0]);       // B
-      const company = normalizeCompany(vals[i][3]);   // E
-      const rawDate = vals[i][19];                    // U
-
-      if (!docNo || !targets.docTargets[docNo]) continue;
-      if (rawDate === '' || rawDate === null || rawDate === undefined) continue;
-
-      const formattedDate = formatDate(rawDate);
-      const pairKey = docNo + '|' + company;
-
-      // ถ้าหน้าเว็บส่งสาขามาด้วย ให้จับคู่ docuno + company ก่อน
-      if (company && targets.pairTargets[pairKey]) {
-        map[pairKey] = formattedDate;
-      }
-
-      // เก็บ fallback ตาม docNo ไว้รองรับการเรียกแบบเดิม
-      if (!map[docNo]) {
-        map[docNo] = formattedDate;
-      }
-    }
-
-    cachePutJsonSafe(cacheKey, map, 300);
-    return map;
+    const dates = readDeliveryDateMap_(targetKeys);
+    cachePutJsonSafe(cacheKey, dates, 300);
+    return dates;
   } catch (e) {
     Logger.log('getDeliveryDatesByList error: ' + e.toString());
-    if (fresh) throw new Error('ตรวจสอบวันที่ส่งของจากชีต Bills ไม่สำเร็จ');
+    if (fresh) throw new Error('ตรวจสอบวันที่ส่งของจากชีต Bills และ Archive ไม่สำเร็จ');
     return {};
   }
 }
@@ -2378,38 +2363,12 @@ function getDeliveryDatesByList_(docNos, fresh = false) {
 // สำหรับการเรียกแบบเดิม
 function getDeliveryDates() {
   try {
-    const ss = SpreadsheetApp.openById(BILL_SPREADSHEET_ID);
-    const sh = ss.getSheetByName(BILL_SHEET_NAME);
-    if (!sh) return {};
-
-    const lastRow = sh.getLastRow();
-    if (lastRow < 2) return {};
-
-    // Read B:U once for performance.
-    // B = docuno, E = company, U = senddate_actual
-    const vals = sh.getRange(2, 2, lastRow - 1, 20).getValues();
-
-    const map = {};
-    for (let i = 0; i < vals.length; i++) {
-      const docNo = normalizeDocNo(vals[i][0]);       // B
-      const company = normalizeCompany(vals[i][3]);   // E
-      const rawDate = vals[i][19];                    // U
-
-      if (!docNo) continue;
-      if (rawDate === '' || rawDate === null || rawDate === undefined) continue;
-
-      const formattedDate = formatDate(rawDate);
-      if (company) map[docNo + '|' + company] = formattedDate;
-      if (!map[docNo]) map[docNo] = formattedDate;
-    }
-
-    return map;
+    return readDeliveryDateMap_();
   } catch (e) {
     Logger.log('getDeliveryDates error: ' + e.toString());
     return {};
   }
 }
-
 
 // ─── Sale Support Summary ────────────────────────────────────
 function getSaleSupportSummaryData(sessionToken) {
@@ -2678,4 +2637,63 @@ function resetEmployeePassword(empId, sessionToken) {
   PropertiesService.getScriptProperties().setProperty('NORMAL_PW', JSON.stringify(pws));
   const defaultPw = getDefaultPasswordForUser(id, 'normal');
   return { success: true, message: 'Reset สำเร็จ — รหัสเริ่มต้นของ ' + id + ' คือ ' + defaultPw };
+}
+
+function getIncentiveData(token, kind, employee, period) {
+  const session = getCommissionSession_(token);
+  const all = ['admin','approver'].includes(session.loginType);
+  const allowed = new Set((session.visibleIds || []).map(normalizeEmpIdKey));
+  if (!all && (!allowed.size || session.loginType === 'account')) throw Error('ไม่มีสิทธิ์ดู Incentive');
+  const key = id => {
+    const raw = normalizeEmpIdKey(id);
+    return WAL_EMP_IDS.includes(raw) ? normalizeEmpIdKey(WAL_SUMMARY_EMP_ID) : raw;
+  };
+  const detail = kind === 'step' || kind === 'small';
+  if (kind && !detail) throw Error('ประเภท Incentive ไม่ถูกต้อง');
+  const file = DriveApp.getFileById('138Qp3LplJ1zz2ZiJvBqy7_qJ-dVo3VWE');
+  const book = readDashboardWorkbook_(file);
+  const zone = Session.getScriptTimeZone();
+  function month(v) {
+    if (v instanceof Date) return Utilities.formatDate(v,zone,'yyyy-MM');
+    const s = String(v ?? '').trim();
+    const m = s.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/].*)?$/);
+    return m ? m[1]+'-'+m[2].padStart(2,'0') : s;
+  }
+  function read(name) {
+    const result = [];
+    let headers, ei, pi;
+    commissionExcelRows_(name, Infinity, book, (row,n) => {
+      if (n === 1) {
+        headers = row.map(h => String(h).trim());
+        ei = headers.indexOf('รหัสพนักงาน');
+        pi = headers.indexOf('งวดจ่ายจริง');
+        for(const h of ['รหัสพนักงาน','ชื่อพนักงาน','งวดจ่ายจริง','งวดยอดขาย','IncentAmntPaid'])
+          if(!headers.includes(h)) throw Error(name+' ขาดคอลัมน์ '+h);
+        return;
+      }
+      if(!headers) throw Error('ไม่พบหัวตาราง '+name);
+      const id = key(row[ei]);
+      if(!id || (!all && !allowed.has(normalizeEmpIdKey(row[ei])))) return;
+      const pay = month(row[pi]);
+      if(!pay || (detail && (id !== key(employee) || pay !== period))) return;
+      const obj = {};
+      headers.forEach((h,i)=>{
+        if(!h)return;
+        const val = row[i] ?? '';
+        obj[h] = i===ei ? (/^\d+$/.test(id)?id.padStart(7,'0'):id)
+          : i===pi || h==='งวดยอดขาย' ? month(val)
+          : val instanceof Date ? Utilities.formatDate(val,zone,h==='Data Update'?'dd/MM/yyyy HH:mm:ss':'dd/MM/yyyy') : val;
+      });
+      if(!detail){
+        const amount = String(obj.IncentAmntPaid).replace(/,/g,'').trim();
+        if(!Number.isFinite(Number(amount))) throw Error(name+' ตรวจสอบ IncentAmntPaid แถว '+n);
+        obj.IncentAmntPaid = Number(amount);
+      }
+      result.push(obj);
+    });
+    if(!headers)throw Error('ไม่พบหัวตาราง '+name);
+    return result;
+  }
+  return detail ? read(kind==='step'?'Detail_Incentive':'Detail_Smallware')
+    : {step:read('Incentive'),small:read('Incentive Smallware')};
 }

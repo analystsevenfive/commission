@@ -124,6 +124,10 @@ var Utilities = {
   }
 };
 
+// Code.gs opens Excel files by id; readDashboardWorkbook_ (engine-postlude.js) turns the
+// handle into the matching snapshot section.
+var DriveApp = { getFileById: function (id) { return { __fileId: String(id) }; } };
+
 var Session = { getScriptTimeZone: function () { return __engine.tz; } };
 var LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
 var Logger = { log: function () { console.log.apply(console, arguments); } };

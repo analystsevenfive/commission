@@ -191,7 +191,7 @@
 
   ['getCommissionData', 'getCommissionBreakdown', 'getCommissionBillDetails', 'getCommissionBillDetail',
     'getSaleSupportSummaryData', 'getTechnicianSummaryData', 'getTechnicianSourceData', 'getOverduePageData',
-    'getIncentiveData', 'getOverdueData', 'getReportData', 'getDetailData'].forEach(function (name) {
+    'getIncentiveData', 'getIncomeHistory', 'getOverdueData', 'getReportData', 'getDetailData'].forEach(function (name) {
     handlers[name] = async function () {
       var args = Array.prototype.slice.call(arguments);
       requireSession(args[0]);

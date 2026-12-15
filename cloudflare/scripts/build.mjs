@@ -15,8 +15,7 @@ const out = path.join(project, 'public');
 // writes) or that the browser build replaces in web/engine-postlude.js.
 const STRIP_FUNCTIONS = [
   'doGet',
-  'getCommissionExcelFile_', 'commissionCachedExcelRows_', 'commissionExcelWorkbook_',
-  'incentiveExcelWorkbook_', 'incentiveExcelRows_', 'xlsxRows_',
+  'getCommissionExcelFile_', 'commissionCachedExcelRows_', 'commissionExcelWorkbook_', 'readDashboardWorkbook_',
   'xlsxAttribute_', 'xlsxPartPath_', 'xlsxDateStyles_', 'xlsxDecodeText_', 'xlsxRichText_',
   'xlsxCellValue_', 'commissionExcelRows_', 'getSheet', 'sheetToObjects',
   'getDefaultPasswordForUser', 'isUsingCustomPassword', 'getEmployeeCustomPassword_',
@@ -25,7 +24,8 @@ const STRIP_FUNCTIONS = [
   'hasPassword', 'setNormalPassword', 'resetEmployeePassword'
 ];
 const STRIP_CONSTANTS = ['APPROVERS', 'ADMIN_USERS', 'ACCOUNT_USERS'];
-const FORBIDDEN = /\b(APPROVERS|ADMIN_USERS|ACCOUNT_USERS|PW_OVERRIDES|NORMAL_PW|XmlService|DriveApp|HtmlService)\b/;
+// DriveApp.getFileById is allowed: web/engine-prelude.js maps a file id to its snapshot section.
+const FORBIDDEN = /\b(APPROVERS|ADMIN_USERS|ACCOUNT_USERS|PW_OVERRIDES|NORMAL_PW|XmlService|HtmlService)\b|DriveApp\.(?!getFileById\()/;
 
 function stripBlock(text, startPattern, endPattern, label) {
   const start = startPattern.exec(text);
@@ -48,7 +48,7 @@ function buildEngine() {
     ({ text: code } = stripBlock(code, new RegExp(`^const ${name} = \\{`, 'm'), /^};[ \t]*$/m, name));
   }
   const leak = FORBIDDEN.exec(code.replace(/\/\* removed for browser: \w+ \*\//g, ''));
-  if (leak) throw new Error(`Code.gs: ยังมีการอ้างถึง ${leak[1]} หลังตัดส่วนที่ไม่ใช้ออก กรุณาเพิ่มชื่อฟังก์ชันใน STRIP_FUNCTIONS`);
+  if (leak) throw new Error(`Code.gs: ยังมีการอ้างถึง ${leak[1] || leak[0]} หลังตัดส่วนที่ไม่ใช้ออก กรุณาเพิ่มชื่อฟังก์ชันใน STRIP_FUNCTIONS`);
 
   const prelude = fs.readFileSync(path.join(project, 'web', 'engine-prelude.js'), 'utf8');
   const postlude = fs.readFileSync(path.join(project, 'web', 'engine-postlude.js'), 'utf8');
