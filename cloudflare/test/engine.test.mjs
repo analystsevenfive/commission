@@ -42,6 +42,24 @@ function snapshot() {
         ['IV003', bkk(2026, 10, 7), 'BK', '0222222', 'สมหญิง', 'ลูกค้า C', '2026-10', 8000, 45]
       ]
     },
+    incentive: {
+      Incentive: [
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'ยอดขาย', 'IncentAmntPaid', 'Data Update'],
+        ['2026-12', '2026-09', '0111111', 'สมชาย', 1500000, 5000, '15/12/2026 10:24']
+      ],
+      Detail_Incentive: [
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'เลขที่บิล', 'ยอดขาย'],
+        ['2026-12', '2026-09', '0111111', 'IV100', 1500000]
+      ],
+      'Incentive Smallware': [
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'Incentive'],
+        ['2026-12', '2026-08', '0111111', 'สมชาย', 806.40]
+      ],
+      Detail_Smallware: [
+        ['งวดจ่ายจริง', 'งวดยอดขาย', 'รหัสพนักงาน', 'เลขที่บิล', 'Incentive'],
+        ['2026-12', '2026-08', '0111111', 'IVC0109211', 806.40]
+      ]
+    },
     sheets: {
       EmpRate: [
         ['รหัสพนักงาน', 'ชื่อหนักงาน', 'สาขา', 'com %', 'com % SALE SUPPORT', 'com % OR', 'สถานะ'],
@@ -122,9 +140,19 @@ test('data update date is formatted in the script time zone', () => {
   assert.equal(engine.call('getDataUpdate', []), '01/11/2026 00:00:00');
 });
 
+test('incentive workbook is exposed to approvers', () => {
+  const engine = ready();
+  const result = engine.call('getIncentiveData', [TOKEN]);
+  assert.deepEqual([...result.periods], ['2026-12']);
+  assert.equal(result.sheets.Incentive[0].IncentAmntPaid, 5000);
+  assert.equal(result.sheets['Incentive Smallware'][0].Incentive, 806.40);
+  assert.equal(result.updatedAt, '15/12/2026 10:24');
+});
+
 test('approver-only tabs reject other roles', () => {
   const engine = ready('admin');
   assert.throws(() => engine.call('getSaleSupportSummaryData', [TOKEN]), /Approver/);
+  assert.throws(() => engine.call('getIncentiveData', [TOKEN]), /Approver/);
 });
 
 test('an unknown session is refused', () => {

@@ -16,6 +16,7 @@ const out = path.join(project, 'public');
 const STRIP_FUNCTIONS = [
   'doGet',
   'getCommissionExcelFile_', 'commissionCachedExcelRows_', 'commissionExcelWorkbook_',
+  'incentiveExcelWorkbook_', 'incentiveExcelRows_', 'xlsxRows_',
   'xlsxAttribute_', 'xlsxPartPath_', 'xlsxDateStyles_', 'xlsxDecodeText_', 'xlsxRichText_',
   'xlsxCellValue_', 'commissionExcelRows_', 'getSheet', 'sheetToObjects',
   'getDefaultPasswordForUser', 'isUsingCustomPassword', 'getEmployeeCustomPassword_',

@@ -8,6 +8,12 @@ function commissionExcelRows_(name, limit) {
   return limit === undefined || limit === Infinity ? rows : rows.slice(0, limit);
 }
 
+function incentiveExcelRows_(name, limit) {
+  var rows = __engine.snapshot && __engine.snapshot.incentive && __engine.snapshot.incentive[name];
+  if (!rows) throw new Error('ไม่พบชีต ' + name + ' ในไฟล์ Incentive');
+  return limit === undefined || limit === Infinity ? rows : rows.slice(0, limit);
+}
+
 function commissionCachedExcelRows_(name) {
   if (commissionExcelRowsByName_.has(name)) return commissionExcelRowsByName_.get(name);
   var rows = commissionExcelRows_(name);
@@ -89,6 +95,9 @@ function __load(snapshot, approvalRecords) {
   __engine.sheets = new Map();
   __engine.sheets.set(SHEET_EMPRATE, __makeSheet(snapshot.sheets.EmpRate || []));
   __engine.sheets.set('Commission_History', __makeSheet(snapshot.sheets.Commission_History || []));
+  INCENTIVE_SHEETS.forEach(function (name) {
+    __engine.sheets.set(name, __makeSheet((snapshot.incentive && snapshot.incentive[name]) || []));
+  });
   // Bills keeps only docuno (B), company (E) and senddate_actual (U).
   var bills = [[]];
   (snapshot.sheets.Bills || []).forEach(function (bill) {
@@ -110,6 +119,7 @@ var __functions = {
   getSaleSupportSummaryData: getSaleSupportSummaryData,
   getTechnicianSummaryData: getTechnicianSummaryData,
   getTechnicianSourceData: getTechnicianSourceData,
+  getIncentiveData: getIncentiveData,
   getOverduePageData: getOverduePageData,
   getOverdueData: getOverdueData,
   getReportData: getReportData,

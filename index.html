@@ -222,6 +222,24 @@ button{cursor:pointer}
 :is(#page-salesupport,#page-technician) .ss-filters{margin-bottom:12px}
 :is(#page-salesupport,#page-technician) .ss-filters .toolbar{border-bottom:0}
 #page-technician{max-width:1240px;margin-inline:auto}
+#page-incentive .kpi-row{grid-template-columns:repeat(3,1fr)}
+.inc-layout{display:grid;grid-template-columns:minmax(520px,.95fr) minmax(520px,1.05fr);gap:12px;align-items:start}
+.inc-toolbar{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--border)}
+.inc-toolbar .search-input{min-width:220px}
+.inc-table-wrap{overflow:auto;max-height:calc(100vh - 250px)}
+.inc-table{width:100%;border-collapse:collapse}
+.inc-table th,.inc-table td{padding:9px 8px;border-bottom:1px solid var(--border-light);white-space:nowrap;text-align:left}
+.inc-table th{position:sticky;top:0;background:var(--surface);z-index:1;color:var(--text-secondary);font-size:12px}
+.inc-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.inc-table tbody tr{cursor:pointer}
+.inc-table tbody tr:hover,.inc-table tbody tr.active{background:rgba(59,130,246,.08)}
+.inc-amount{color:var(--green-dark);font-weight:700}
+.inc-detail-head{padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700}
+.inc-detail-empty{padding:34px 16px;text-align:center;color:var(--muted)}
+.inc-detail-section{padding:12px 12px 4px}
+.inc-detail-section h3{font-size:13px;margin-bottom:8px}
+.inc-chip{display:inline-flex;padding:3px 8px;border:1px solid var(--border);border-radius:999px;margin-left:6px;color:var(--text-secondary);font-size:11px}
+@media(max-width:1100px){.inc-layout{grid-template-columns:1fr}.inc-table-wrap{max-height:none}}
 #techCards,.tech-quarter{display:grid;gap:12px;min-width:0}
 .tech-overview,.tech-aligned-card{
   border:1px solid var(--border);border-radius:var(--radius-lg);background:#fff;box-shadow:var(--shadow-sm);min-width:0
@@ -883,6 +901,7 @@ tr.row-modified:hover{background:#fef9c3!important}
     </div>
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('commission')" id="tab-commission"><span>💰</span> Commission</button>
+      <button class="tab-btn" onclick="switchTab('incentive')" id="tab-incentive" style="display:none">Incentive</button>
       <button class="tab-btn" onclick="switchTab('overdue')" id="tab-overdue">Overdue</button>
       <button class="tab-btn" onclick="switchTab('salesupport')" id="tab-salesupport" style="display:none"><span>🤝</span> Sale Support</button>
       <button class="tab-btn" type="button" onclick="switchTab('technician')" id="tab-technician" style="display:none">Technician</button>
@@ -1080,6 +1099,35 @@ tr.row-modified:hover{background:#fef9c3!important}
       </div>
     </div>
 
+    <!-- Incentive Tab -->
+    <div id="page-incentive" style="display:none">
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-label">Incentive ตามยอดขาย</div><div class="kpi-value" id="incSalesKpi">—</div><div class="kpi-sub" id="incSalesSub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">Incentive Smallware</div><div class="kpi-value" id="incSmallKpi">—</div><div class="kpi-sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">รวม Incentive</div><div class="kpi-value" id="incTotalKpi">—</div><div class="kpi-sub" id="incCountSub">0 คน</div></div>
+      </div>
+      <div class="inc-layout">
+        <section class="panel">
+          <div class="inc-toolbar">
+            <strong>Incentive</strong>
+            <select class="filter-select" id="incPeriod" onchange="renderIncentive()"><option value="">ทุกงวด</option></select>
+            <input class="search-input" id="incSearch" placeholder="รหัสหรือชื่อพนักงาน" oninput="renderIncentive()"/>
+            <button class="btn-refresh" onclick="loadIncentive()" title="Refresh">↻</button>
+          </div>
+          <div class="inc-table-wrap">
+            <table class="inc-table">
+              <thead><tr><th>รหัสพนักงาน</th><th>ชื่อพนักงาน</th><th>งวดจ่ายจริง</th><th class="num">ตามยอดขาย</th><th class="num">Smallware</th><th class="num">รวม Incentive</th></tr></thead>
+              <tbody id="incBody"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel" id="incDetailPanel">
+          <div class="inc-detail-head" id="incDetailHead">รายละเอียด Incentive</div>
+          <div id="incDetailBody" class="inc-detail-empty">เลือกรายการพนักงานเพื่อดูรายละเอียด</div>
+        </section>
+      </div>
+    </div>
+
     <!-- Overdue Tab -->
     <div id="page-overdue" style="display:none">
       <h1 class="od-title">Overdue</h1>
@@ -1219,7 +1267,8 @@ let exportCfg = null;
 let remindPasswordChange = false;
 let passwordChanged = true;
 
-const data  = { com:null, od:null, ss:null, tech:null };
+const data  = { com:null, inc:null, od:null, ss:null, tech:null };
+let selectedIncentiveKey='';
 const technicianSources=new Map();
 const tabReads=new Set();
 let requestedTab='';
@@ -1277,6 +1326,7 @@ function applyRoleVisibility(){
   const fullAccess = isAdmin || isApprover || canSeeAll;
 
   setTabVisible('commission', fullAccess || !isAccount);
+  setTabVisible('incentive', loginType==='approver');
   setTabVisible('overdue', true);
   setTabVisible('salesupport', loginType==='approver');
   setTabVisible('technician', loginType==='approver');
@@ -1525,14 +1575,15 @@ function logout(){
   remindPasswordChange=false;passwordChanged=true;
   delivDateMap={};
   closePasswordReminder();
-  data.com=data.od=data.ss=data.tech=null;
+  data.com=data.inc=data.od=data.ss=data.tech=null;
+  selectedIncentiveKey='';
   technicianSources.clear();
   requestedTab='';
   tabReads.forEach(tab=>document.getElementById('tab-'+tab).removeAttribute('aria-busy'));
   tabReads.clear();
   manualPeriodFilters.clear();
   clearCommissionBillCache();
-  ['comBody','apBody','ssPoolCards','techCards'].forEach(id=>{
+  ['comBody','incBody','apBody','ssPoolCards','techCards'].forEach(id=>{
     document.getElementById(id).textContent='';
   });
   clearCommissionBreakdown();
@@ -1556,6 +1607,7 @@ function logout(){
   clearApproveFilters();
   setTabVisible('salesupport',false);
   setTabVisible('technician',false);
+  setTabVisible('incentive',false);
 }
 
 document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
@@ -1564,20 +1616,22 @@ document.getElementById('loginEmpId').addEventListener('keydown',e=>{if(e.key===
 // ─── Tab Switch ───────────────────────────────────────────────
 function switchTab(tab){
   closeApColumnFilters();
-  if((tab==='salesupport'||tab==='technician')&&loginType!=='approver')return;
+  if((tab==='salesupport'||tab==='technician'||tab==='incentive')&&loginType!=='approver')return;
   if(tab==='commission'&&isAccount&&!isAdmin&&!isApprover&&!canSeeAll)return;
   requestedTab=tab;
   if(tab==='commission'&&!data.com){loadCommission();return;}
+  if(tab==='incentive'&&!data.inc){loadIncentive();return;}
   if(tab==='overdue'&&!data.od){loadOverdue();return;}
   if(tab==='salesupport'&&!data.ss){loadSaleSupport();return;}
   if(tab==='technician'&&!data.tech){loadTechnician();return;}
-  ['commission','overdue','salesupport','technician'].forEach(name=>{
+  ['commission','incentive','overdue','salesupport','technician'].forEach(name=>{
     document.getElementById('page-'+name).style.display=name===tab?'block':'none';
     document.getElementById('tab-'+name).classList.toggle('active',name===tab);
   });
   if(refreshAutomaticDashboardPeriod(tab))return;
   if(tab==='salesupport'&&data.ss)renderSaleSupport();
   if(tab==='technician'&&data.tech)renderTechnician();
+  if(tab==='incentive'&&data.inc)renderIncentive();
   if(tab==='overdue'&&data.od)renderApprove();
 }
 
@@ -2683,6 +2737,124 @@ function sortDocumentRows(rows){
   return rows.map(row=>({row,type:documentTypeRank(row.docuNo),date:documentDateKey(row.docuDate)}))
     .sort((a,b)=>a.type-b.type||b.date-a.date)
     .map(item=>item.row);
+}
+
+// ─── Incentive ───────────────────────────────────────────────
+function loadIncentive(background=false){
+  if(loginType!=='approver')return;
+  readDashboardTab('incentive',(run,token)=>run.getIncentiveData(token),
+    applyIncentiveFresh,'โหลดข้อมูล Incentive ไม่สำเร็จ',background);
+}
+
+function incValue(row,aliases){
+  if(!row)return'';
+  const normalized=new Map(Object.keys(row).map(key=>[key.replace(/\s+/g,'').toLowerCase(),key]));
+  for(const alias of aliases){
+    const key=normalized.get(String(alias).replace(/\s+/g,'').toLowerCase());
+    if(key!==undefined&&row[key]!==''&&row[key]!=null)return row[key];
+  }
+  return'';
+}
+function incNumber(value){
+  const number=Number(String(value??'').replace(/,/g,'').replace(/%$/,''));
+  return Number.isFinite(number)?number:0;
+}
+function incEmpId(row){return String(incValue(row,['รหัสพนักงาน','Employee ID','EmpId','EmpCode'])).trim();}
+function incEmpName(row){return String(incValue(row,['ชื่อพนักงาน','Employee Name','EmpName'])).trim();}
+function incPayPeriod(row){return String(incValue(row,['งวดจ่ายจริง','งวดจ่าย','Payment Period'])).trim();}
+function incSalesPeriod(row){return String(incValue(row,['งวดยอดขาย','งวดขาย','Sales Period'])).trim();}
+function incKey(row){return [normalizeEmpIdKey(incEmpId(row)),incPayPeriod(row)].join('|');}
+function incAmount(row,smallware=false){
+  return incNumber(incValue(row,smallware
+    ?['Incentive','Incentive Smallware','IncentAmntPaid','ยอด Incentive','ยอดอินเซนทีฟ']
+    :['IncentAmntPaid','Incentive','ยอด Incentive','ยอดอินเซนทีฟ']));
+}
+
+function buildIncentiveRows(){
+  const sheets=data.inc?.sheets||{};
+  const sales=sheets.Incentive||[];
+  const small=sheets['Incentive Smallware']||[];
+  const groups=new Map();
+  const ensure=row=>{
+    const key=incKey(row);
+    if(!groups.has(key))groups.set(key,{key,empId:incEmpId(row),empName:incEmpName(row),period:incPayPeriod(row),sales:0,small:0,salesRows:[],smallRows:[]});
+    const item=groups.get(key);
+    if(!item.empName)item.empName=incEmpName(row);
+    return item;
+  };
+  sales.forEach(row=>{const item=ensure(row);item.sales+=incAmount(row);item.salesRows.push(row);});
+  small.forEach(row=>{const item=ensure(row);item.small+=incAmount(row,true);item.smallRows.push(row);});
+  return [...groups.values()].sort((a,b)=>b.period.localeCompare(a.period)||a.empId.localeCompare(b.empId));
+}
+
+function getFilteredIncentive(){
+  const period=document.getElementById('incPeriod').value;
+  const query=document.getElementById('incSearch').value.trim().toLowerCase();
+  return buildIncentiveRows().filter(row=>(!period||row.period===period)&&
+    (!query||[row.empId,row.empName].join(' ').toLowerCase().includes(query)));
+}
+
+function renderIncentive(){
+  if(!data.inc)return;
+  const rows=getFilteredIncentive();
+  const totalSales=rows.reduce((sum,row)=>sum+row.sales,0);
+  const totalSmall=rows.reduce((sum,row)=>sum+row.small,0);
+  document.getElementById('incSalesKpi').textContent=fmt(totalSales,2);
+  document.getElementById('incSmallKpi').textContent=fmt(totalSmall,2);
+  document.getElementById('incTotalKpi').textContent=fmt(totalSales+totalSmall,2);
+  document.getElementById('incSalesSub').textContent='จำนวน '+rows.filter(row=>row.sales).length+' คน';
+  document.getElementById('incCountSub').textContent=rows.length+' คน';
+  document.getElementById('incBody').innerHTML=rows.map(row=>`<tr data-inc-key="${escHtml(row.key)}" class="${row.key===selectedIncentiveKey?'active':''}" onclick="selectIncentive('${escHtml(row.key)}')">
+    <td>${escHtml(row.empId||'—')}</td><td>${escHtml(row.empName||'—')}</td><td>${escHtml(row.period||'—')}</td>
+    <td class="num">${row.sales?fmt(row.sales,2):'—'}</td><td class="num">${row.small?fmt(row.small,2):'—'}</td>
+    <td class="num inc-amount">${fmt(row.sales+row.small,2)}</td></tr>`).join('')||
+    '<tr><td colspan="6" class="inc-detail-empty">ไม่พบข้อมูล Incentive</td></tr>';
+  if(selectedIncentiveKey&&!rows.some(row=>row.key===selectedIncentiveKey)){
+    selectedIncentiveKey='';
+    renderIncentiveDetail(null);
+  }
+}
+
+function selectIncentive(key){
+  selectedIncentiveKey=key;
+  const row=buildIncentiveRows().find(item=>item.key===key);
+  renderIncentive();
+  renderIncentiveDetail(row);
+}
+
+function incentiveDetailRows(sheetName,summary){
+  const rows=data.inc?.sheets?.[sheetName]||[];
+  const empKey=normalizeEmpIdKey(summary.empId);
+  const periods=new Set([...summary.salesRows,...summary.smallRows].flatMap(row=>[incPayPeriod(row),incSalesPeriod(row)]).filter(Boolean));
+  return rows.filter(row=>normalizeEmpIdKey(incEmpId(row))===empKey&&
+    (!periods.size||periods.has(incPayPeriod(row))||periods.has(incSalesPeriod(row))));
+}
+
+function incentiveRawTable(rows){
+  if(!rows.length)return'<div class="inc-detail-empty">ไม่พบรายการรายละเอียด</div>';
+  const headers=[...new Set(rows.flatMap(row=>Object.keys(row)))]
+    .filter(header=>!/data\s*update/i.test(header)).slice(0,10);
+  return `<div class="inc-table-wrap"><table class="inc-table"><thead><tr>${headers.map(header=>`<th>${escHtml(header)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row=>`<tr>${headers.map(header=>`<td class="${typeof row[header]==='number'?'num':''}">${escHtml(row[header]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderIncentiveDetail(summary){
+  const body=document.getElementById('incDetailBody');
+  const head=document.getElementById('incDetailHead');
+  if(!summary){head.textContent='รายละเอียด Incentive';body.className='inc-detail-empty';body.textContent='เลือกรายการพนักงานเพื่อดูรายละเอียด';return;}
+  head.innerHTML=`${escHtml(summary.empId)} · ${escHtml(summary.empName)} <span class="inc-chip">งวดจ่าย ${escHtml(summary.period)}</span>`;
+  const salesDetails=incentiveDetailRows('Detail_Incentive',summary);
+  const smallDetails=incentiveDetailRows('Detail_Smallware',summary);
+  body.className='';
+  body.innerHTML=`<div class="inc-detail-section"><h3>Incentive ตามยอดขาย <span class="inc-chip">${fmt(summary.sales,2)} บาท</span></h3>${incentiveRawTable(salesDetails)}</div>
+    <div class="inc-detail-section"><h3>Incentive Smallware <span class="inc-chip">${fmt(summary.small,2)} บาท</span></h3>${incentiveRawTable(smallDetails)}</div>`;
+}
+
+function applyIncentiveFresh(res){
+  if(!res)return;
+  data.inc=res;
+  fillSelect('incPeriod',res.periods||[],'ทุกงวด');
+  renderIncentive();
 }
 
 // ─── Sale Support ─────────────────────────────────────────────

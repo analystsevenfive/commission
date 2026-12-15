@@ -15,6 +15,8 @@ const SHEET_REPORT   = 'Report Commission';
 const SHEET_DETAIL   = 'Detail Commission';
 const SHEET_OVERDUE  = 'Overdue';
 const COMMISSION_EXCEL_ID = '1Jw8p6vna7U7kb9iXkCS39-VQ5U71Pos4';
+const INCENTIVE_EXCEL_ID = '138Qp3LplJ1zz2ZiJvBqy7_qJ-dVo3VWE';
+const INCENTIVE_SHEETS = ['Incentive', 'Detail_Incentive', 'Incentive Smallware', 'Detail_Smallware'];
 const COMMISSION_EXCEL_COLUMNS = {
   [SHEET_REPORT]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'คิดค่าคอม0.5', 'คิดค่าคอมปกติ', 'RefDocuNo', 'lastinvno'],
   [SHEET_DETAIL]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'สถานะค่าคอม', 'CommisAmnt'],
@@ -25,6 +27,7 @@ const TEAM_OR_RATE = 0.01;
 let commissionExcelWorkbookCache_ = null;
 let commissionExcelFile_ = null;
 let commissionExcelRevision_ = null;
+let incentiveExcelWorkbookCache_ = null;
 const commissionExcelRowsByName_ = new Map();
 const COMMISSION_EXCEL_CACHE_PART_SIZE = 75000;
 const COMMISSION_EXCEL_CACHE_MAX_PARTS = 24;
@@ -230,6 +233,52 @@ function commissionExcelWorkbook_() {
   return commissionExcelWorkbookCache_;
 }
 
+function incentiveExcelWorkbook_() {
+  if (incentiveExcelWorkbookCache_) return incentiveExcelWorkbookCache_;
+  const blob = DriveApp.getFileById(INCENTIVE_EXCEL_ID).getBlob();
+  const entries = new Map(Utilities.unzip(blob.setContentType('application/zip'))
+    .map(entry => [entry.getName(), entry]));
+  const readXml = path => {
+    const entry = entries.get(path);
+    if (!entry) throw new Error('ไฟล์ Incentive ขาดส่วนประกอบ ' + path);
+    return XmlService.parse(entry.getDataAsString('UTF-8')).getRootElement();
+  };
+  const packageRels = readXml('_rels/.rels');
+  const office = packageRels.getChildren('Relationship', packageRels.getNamespace())
+    .find(rel => xlsxAttribute_(rel, 'Type').endsWith('/officeDocument'));
+  if (!office) throw new Error('ไม่พบสมุดงานในไฟล์ Incentive');
+  const workbookPath = xlsxPartPath_('', xlsxAttribute_(office, 'Target'));
+  const directory = workbookPath.slice(0, workbookPath.lastIndexOf('/') + 1);
+  const rels = readXml(directory + '_rels/' + workbookPath.slice(directory.length) + '.rels');
+  const parts = new Map(rels.getChildren('Relationship', rels.getNamespace())
+    .filter(rel => xlsxAttribute_(rel, 'TargetMode') !== 'External')
+    .map(rel => [xlsxAttribute_(rel, 'Id'), {
+      type: xlsxAttribute_(rel, 'Type').split('/').pop(),
+      path: xlsxPartPath_(directory, xlsxAttribute_(rel, 'Target'))
+    }]));
+  const workbook = readXml(workbookPath);
+  const ns = workbook.getNamespace();
+  const sheets = new Map();
+  workbook.getChild('sheets', ns).getChildren('sheet', ns).forEach(sheet => {
+    const id = sheet.getAttributes().find(attribute => attribute.getName() === 'id');
+    const part = parts.get(id?.getValue());
+    if (part?.type === 'worksheet') sheets.set(xlsxAttribute_(sheet, 'name'), part.path);
+  });
+  const sharedStrings = [...parts.values()].find(part => part.type === 'sharedStrings');
+  const strings = [];
+  if (sharedStrings) {
+    const xml = entries.get(sharedStrings.path).getDataAsString('UTF-8');
+    for (const item of xml.matchAll(/<(?:[\w.-]+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:[\w.-]+:)?si\s*>)/g)) {
+      strings.push(xlsxRichText_(item[1] || ''));
+    }
+  }
+  const styles = [...parts.values()].find(part => part.type === 'styles');
+  const dateStyles = styles ? xlsxDateStyles_(readXml(styles.path)) : [];
+  const date1904 = /^(1|true)$/i.test(xlsxAttribute_(workbook.getChild('workbookPr', ns), 'date1904'));
+  incentiveExcelWorkbookCache_ = {entries, sheets, strings, dateStyles, date1904, dates: new Map()};
+  return incentiveExcelWorkbookCache_;
+}
+
 function xlsxAttribute_(element, name) {
   return element?.getAttribute(name)?.getValue() || '';
 }
@@ -303,7 +352,14 @@ function xlsxCellValue_(attributes, xml, workbook) {
 }
 
 function commissionExcelRows_(name, limit = Infinity) {
-  const workbook = commissionExcelWorkbook_();
+  return xlsxRows_(commissionExcelWorkbook_(), name, limit);
+}
+
+function incentiveExcelRows_(name, limit = Infinity) {
+  return xlsxRows_(incentiveExcelWorkbook_(), name, limit);
+}
+
+function xlsxRows_(workbook, name, limit = Infinity) {
   const path = workbook.sheets.get(name);
   const entry = workbook.entries.get(path);
   if (!entry) throw new Error('ไม่พบชีต ' + name + ' ในไฟล์ Excel ต้นทาง');
@@ -350,6 +406,37 @@ function sheetToObjects(sheet) {
     headers.forEach((h, i) => { if (h) obj[h] = row[i] ?? ''; });
     return obj;
   });
+}
+
+function incentiveObjects_(name) {
+  const rows = incentiveExcelRows_(name).filter(Boolean);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(value => String(value ?? '').trim());
+  return rows.slice(1).filter(row => row?.some(value => value !== '' && value != null)).map(row => {
+    const item = {};
+    headers.forEach((header, index) => {
+      if (!header) return;
+      const value = row[index];
+      item[header] = value instanceof Date
+        ? Utilities.formatDate(value, Session.getScriptTimeZone(), 'dd/MM/yyyy')
+        : value ?? '';
+    });
+    return item;
+  });
+}
+
+function getIncentiveData(sessionToken) {
+  if (getCommissionSession_(sessionToken).loginType !== 'approver') {
+    throw new Error('แท็บ Incentive สำหรับ Approver เท่านั้น');
+  }
+  const sheets = {};
+  INCENTIVE_SHEETS.forEach(name => { sheets[name] = incentiveObjects_(name); });
+  const summary = sheets.Incentive || [];
+  const periods = [...new Set(summary.map(row => String(getValueByKeys(row,
+    ['งวดจ่ายจริง', 'งวดจ่าย', 'Payment Period'], '')).trim()).filter(Boolean))].sort().reverse();
+  const updatedAt = summary.map(row => getValueByKeys(row, ['Data Update', 'DataUpdate'], ''))
+    .find(Boolean) || '';
+  return {sheets, periods, updatedAt};
 }
 
 function formatDate(d) {

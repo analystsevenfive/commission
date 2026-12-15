@@ -78,6 +78,7 @@ function cfSourceRevision_() {
     Utilities.DigestAlgorithm.MD5, JSON.stringify(empRate)));
   return [
     DriveApp.getFileById(COMMISSION_EXCEL_ID).getLastUpdated().getTime(),
+    DriveApp.getFileById(INCENTIVE_EXCEL_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(BILL_SPREADSHEET_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(COMMISSION_HISTORY_ID).getLastUpdated().getTime(),
     empRateHash,
@@ -113,6 +114,8 @@ function cfPushSnapshot_(force) {
 function cfBuildSnapshot_() {
   const excel = {};
   [SHEET_REPORT, SHEET_DETAIL, SHEET_OVERDUE].forEach(name => { excel[name] = commissionExcelRows_(name); });
+  const incentive = {};
+  INCENTIVE_SHEETS.forEach(name => { incentive[name] = incentiveExcelRows_(name); });
 
   const historySheet = SpreadsheetApp.openById(COMMISSION_HISTORY_ID).getSheetByName('Commission_History');
   return {
@@ -120,6 +123,7 @@ function cfBuildSnapshot_() {
     generatedAt: Date.now(),
     tz: Session.getScriptTimeZone(),
     excel,
+    incentive,
     sheets: {
       EmpRate: getOrCreateEmpRateSheet().getDataRange().getValues(),
       Bills: cfBillsForOverdue_(excel[SHEET_OVERDUE]),
