@@ -246,7 +246,7 @@ button{cursor:pointer}
 .inc-amount{color:var(--green-dark);font-weight:700}
 .inc-detail-head{display:flex;align-items:center;gap:8px;min-height:49px;padding:11px 14px;border-bottom:1px solid var(--border);font-weight:700;flex:0 0 auto}
 .inc-detail-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.inc-detail-content{min-height:0;overflow:auto;flex:1}
+.inc-detail-content{display:flex;flex-direction:column;min-height:0;overflow:hidden;flex:1}
 .inc-detail-empty{padding:34px 16px;text-align:center;color:var(--muted)}
 .inc-detail-section{padding:11px 12px 14px;border-bottom:1px solid var(--border)}
 .inc-detail-section:last-child{border-bottom:0}
@@ -277,6 +277,24 @@ button{cursor:pointer}
 .inc-bill-total.eligible strong{color:var(--green-dark);border-color:rgba(16,185,129,.45)}
 .inc-status{display:inline-flex;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.12);color:var(--green-dark);font-size:10.5px;font-weight:700;white-space:nowrap}
 .inc-smallware-empty{display:grid;place-items:center;min-height:250px;padding:20px;text-align:center;color:var(--muted)}
+.inc-detail-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-bottom:1px solid var(--border)}
+.inc-detail-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-secondary);text-align:left}
+.inc-detail-tab:hover{background:rgba(59,130,246,.06)}
+.inc-detail-tab.active{border-color:rgba(59,130,246,.55);background:rgba(59,130,246,.11);color:var(--text)}
+.inc-detail-tab-label{font-weight:700}
+.inc-detail-tab-meta{font-size:11px;color:var(--muted)}
+.inc-layer-toolbar{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.inc-layer-toolbar .search-input{min-width:0;flex:1}
+.inc-back-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--text-secondary);padding:6px 9px;font-weight:600}
+.inc-back-btn:hover{background:rgba(59,130,246,.08);color:var(--text)}
+.inc-layer-list{min-height:0;overflow:auto;flex:1}
+.inc-layer-list .inc-table{min-width:820px}
+.inc-layer-list tr{cursor:pointer}
+.inc-layer-bill{min-height:0;overflow:auto;flex:1;padding:10px}
+.inc-layer-bill>.inc-smallware-pane{max-width:none}
+.inc-sales-bill-card{border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.inc-sales-values{padding:10px}
+.inc-sales-values .inc-table{min-width:900px}
 .inc-chip{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--border);border-radius:999px;color:var(--text-secondary);font-size:11px;white-space:nowrap}
 .inc-chip.amount{color:var(--green-dark);border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.08);font-weight:700}
 .inc-empty-icon{display:block;font-size:28px;margin-bottom:7px;opacity:.55}
@@ -1315,6 +1333,9 @@ const data  = { com:null, inc:null, od:null, ss:null, tech:null };
 let selectedIncentiveKey='';
 let selectedSmallwareBillKey='';
 let smallwareBillSearch='';
+let incentiveDetailType='sales';
+let incentiveDetailLayer='list';
+let selectedIncentiveBillKey='';
 const technicianSources=new Map();
 const tabReads=new Set();
 let requestedTab='';
@@ -1624,6 +1645,7 @@ function logout(){
   data.com=data.inc=data.od=data.ss=data.tech=null;
   selectedIncentiveKey='';
   selectedSmallwareBillKey='';smallwareBillSearch='';
+  incentiveDetailType='sales';incentiveDetailLayer='list';selectedIncentiveBillKey='';
   technicianSources.clear();
   requestedTab='';
   tabReads.forEach(tab=>document.getElementById('tab-'+tab).removeAttribute('aria-busy'));
@@ -2862,7 +2884,10 @@ function renderIncentive(){
 }
 
 function selectIncentive(key){
-  if(key!==selectedIncentiveKey){selectedSmallwareBillKey='';smallwareBillSearch='';}
+  if(key!==selectedIncentiveKey){
+    selectedSmallwareBillKey='';smallwareBillSearch='';
+    incentiveDetailType='sales';incentiveDetailLayer='list';selectedIncentiveBillKey='';
+  }
   selectedIncentiveKey=key;
   renderIncentive();
 }
@@ -2982,6 +3007,71 @@ function renderSmallwareWorkspace(summary){
   </div>`;
 }
 
+function currentIncentiveSummary(){
+  return buildIncentiveRows().find(row=>row.key===selectedIncentiveKey)||null;
+}
+function incentiveLayerRows(summary,type=incentiveDetailType){
+  return type==='smallware' ? summary.smallRows : incentiveDetailRows('Detail_Incentive',summary);
+}
+function incentiveLayerRowKey(row,index){return incBillKey(row)||'ROW-'+index;}
+function switchIncentiveDetailType(type){
+  incentiveDetailType=type;
+  incentiveDetailLayer='list';
+  selectedIncentiveBillKey='';
+  smallwareBillSearch='';
+  const summary=currentIncentiveSummary();
+  if(summary)renderIncentiveDetail(summary);
+}
+function openIncentiveBill(type,key){
+  incentiveDetailType=type;
+  selectedIncentiveBillKey=key;
+  incentiveDetailLayer='bill';
+  const summary=currentIncentiveSummary();
+  if(summary)renderIncentiveDetail(summary);
+}
+function backToIncentiveBillList(){
+  incentiveDetailLayer='list';
+  selectedIncentiveBillKey='';
+  const summary=currentIncentiveSummary();
+  if(summary)renderIncentiveDetail(summary);
+}
+function incentiveLayerSearch(value){
+  smallwareBillSearch=value;
+  const summary=currentIncentiveSummary();
+  if(summary)renderIncentiveDetail(summary);
+}
+function renderIncentiveTypeTabs(summary){
+  const salesRows=incentiveLayerRows(summary,'sales');
+  const smallRows=incentiveLayerRows(summary,'smallware');
+  return `<div class="inc-detail-tabs">
+    <button type="button" class="inc-detail-tab ${incentiveDetailType==='sales'?'active':''}" onclick="switchIncentiveDetailType('sales')"><span><span class="inc-detail-tab-label">Incentive ตามยอดขาย</span><span class="inc-detail-tab-meta">${salesRows.length} บิล</span></span><strong>${fmt(summary.sales,2)}</strong></button>
+    <button type="button" class="inc-detail-tab ${incentiveDetailType==='smallware'?'active':''}" onclick="switchIncentiveDetailType('smallware')"><span><span class="inc-detail-tab-label">Incentive Smallware</span><span class="inc-detail-tab-meta">${smallRows.length} บิล</span></span><strong>${fmt(summary.small,2)}</strong></button>
+  </div>`;
+}
+function renderIncentiveBillList(summary){
+  const type=incentiveDetailType;
+  const query=smallwareBillSearch.trim().toLowerCase();
+  const source=incentiveLayerRows(summary,type);
+  const rows=source.filter(row=>!query||[incBillNo(row),incBillDate(row),incCustomerCode(row),incCustomerName(row)].join(' ').toLowerCase().includes(query));
+  const amount=row=>type==='smallware'?incAmount(row,true):incAmount(row);
+  const totalSales=source.reduce((sum,row)=>sum+incSaleAmount(row),0);
+  const totalIncentive=type==='smallware'?summary.small:summary.sales;
+  return `<div class="inc-layer-toolbar"><span class="inc-chip">${type==='smallware'?'Smallware':'ตามยอดขาย'}</span><strong>${source.length} บิล</strong><input class="search-input" type="search" value="${escHtml(smallwareBillSearch)}" placeholder="ค้นหาเลขที่บิลหรือลูกค้า" oninput="incentiveLayerSearch(this.value)"></div>
+    <div class="inc-layer-list"><table class="inc-table"><thead><tr><th>เลขที่บิล</th><th>วันที่บิล</th><th>งวดยอดขาย</th><th>ลูกค้า</th><th class="num">ยอดขาย</th><th class="num">Incentive</th></tr></thead><tbody>
+    ${rows.map((row,index)=>`<tr onclick="openIncentiveBill('${type}','${escHtml(incentiveLayerRowKey(row,index))}')"><td>${escHtml(incBillNo(row)||'—')}</td><td>${escHtml(incBillDate(row)||'—')}</td><td>${escHtml(incSalesPeriod(row)||'—')}</td><td>${escHtml(incCustomerName(row)||'—')}</td><td class="num">${fmt(incSaleAmount(row),2)}</td><td class="num inc-amount">${fmt(amount(row),2)}</td></tr>`).join('')||'<tr><td colspan="6" class="inc-detail-empty">ไม่พบรายการบิล</td></tr>'}
+    </tbody><tfoot><tr><th colspan="4">รวมรายการ</th><th class="num">${fmt(totalSales,2)}</th><th class="num">${fmt(totalIncentive,2)}</th></tr></tfoot></table></div>`;
+}
+function renderSalesBillDetail(bill){
+  if(!bill)return'<div class="inc-smallware-empty">ไม่พบรายละเอียดบิล</div>';
+  return `<div class="inc-sales-bill-card"><div class="inc-bill-head"><span>รายละเอียดบิล</span><span class="inc-chip">${escHtml(incBillNo(bill)||'—')}</span></div><div class="inc-sales-values">${incentiveRawTable([bill])}</div></div>`;
+}
+function renderIncentiveBillLayer(summary){
+  const type=incentiveDetailType;
+  const rows=incentiveLayerRows(summary,type);
+  const bill=rows.find((row,index)=>incentiveLayerRowKey(row,index)===selectedIncentiveBillKey)||null;
+  return `<div class="inc-layer-toolbar"><button type="button" class="inc-back-btn" onclick="backToIncentiveBillList()">← กลับไปรายการบิล</button><strong>${type==='smallware'?'รายละเอียดบิล Smallware':'รายละเอียดบิลตามยอดขาย'}</strong></div><div class="inc-layer-bill">${type==='smallware'?`<section class="inc-smallware-pane">${renderSmallwareBillDetail(bill)}</section>`:renderSalesBillDetail(bill)}</div>`;
+}
+
 function renderIncentiveDetail(summary){
   const body=document.getElementById('incDetailBody');
   const head=document.getElementById('incDetailHead');
@@ -2992,11 +3082,8 @@ function renderIncentiveDetail(summary){
     return;
   }
   head.innerHTML=`<span class="inc-detail-title">${escHtml(summary.empId)} · ${escHtml(summary.empName)}</span><span class="inc-chip">งวดจ่าย ${escHtml(summary.period)}</span>`;
-  const salesDetails=incentiveDetailRows('Detail_Incentive',summary);
-  const smallDetails=incentiveDetailRows('Detail_Smallware',summary);
   body.className='inc-detail-content';
-  body.innerHTML=`<div class="inc-detail-section"><div class="inc-detail-section-head"><h3>Incentive ตามยอดขาย</h3><span class="inc-chip amount">${fmt(summary.sales,2)} บาท</span><span class="inc-chip">${salesDetails.length} รายการ</span></div>${incentiveRawTable(salesDetails)}</div>
-    <div class="inc-detail-section"><div class="inc-detail-section-head"><h3>Incentive Smallware</h3><span class="inc-chip amount">${fmt(summary.small,2)} บาท</span><span class="inc-chip">${summary.smallRows.length} บิล</span></div>${summary.smallRows.length?renderSmallwareWorkspace(summary):'<div class="inc-detail-empty">ไม่พบรายการ Smallware</div>'}</div>`;
+  body.innerHTML=renderIncentiveTypeTabs(summary)+(incentiveDetailLayer==='bill'?renderIncentiveBillLayer(summary):renderIncentiveBillList(summary));
 }
 
 function applyIncentiveFresh(res){
