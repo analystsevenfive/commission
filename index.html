@@ -222,24 +222,44 @@ button{cursor:pointer}
 :is(#page-salesupport,#page-technician) .ss-filters{margin-bottom:12px}
 :is(#page-salesupport,#page-technician) .ss-filters .toolbar{border-bottom:0}
 #page-technician{max-width:1240px;margin-inline:auto}
-#page-incentive .kpi-row{grid-template-columns:repeat(3,1fr)}
-.inc-layout{display:grid;grid-template-columns:minmax(520px,.95fr) minmax(520px,1.05fr);gap:12px;align-items:start}
-.inc-toolbar{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--border)}
-.inc-toolbar .search-input{min-width:220px}
-.inc-table-wrap{overflow:auto;max-height:calc(100vh - 250px)}
-.inc-table{width:100%;border-collapse:collapse}
-.inc-table th,.inc-table td{padding:9px 8px;border-bottom:1px solid var(--border-light);white-space:nowrap;text-align:left}
-.inc-table th{position:sticky;top:0;background:var(--surface);z-index:1;color:var(--text-secondary);font-size:12px}
+#page-incentive{height:100%;min-height:0}
+#page-incentive .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+#page-incentive .kpi-card{padding:15px 18px;min-height:104px}
+#page-incentive .kpi-card:nth-child(1){border-left-color:var(--red)}
+#page-incentive .kpi-card:nth-child(2){border-left-color:var(--accent)}
+#page-incentive .kpi-card:nth-child(3){border-left-color:var(--green)}
+#page-incentive .kpi-value{font-size:27px}
+.inc-layout{display:grid;grid-template-columns:minmax(570px,.94fr) minmax(620px,1.06fr);gap:12px;height:calc(100vh - 226px);min-height:430px}
+.inc-panel{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.inc-toolbar{display:grid;grid-template-columns:max-content 112px minmax(180px,1fr) 34px;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--border);flex:0 0 auto}
+.inc-toolbar-title{font-size:13px;font-weight:700}
+.inc-toolbar .search-input{width:100%;min-width:0}
+.inc-toolbar .filter-select{width:100%}
+.inc-table-wrap{overflow:auto;min-height:0;flex:1}
+.inc-table{width:100%;min-width:720px;border-collapse:collapse}
+.inc-table th,.inc-table td{height:39px;padding:8px 9px;border-bottom:1px solid var(--border-light);white-space:nowrap;text-align:left}
+.inc-table th{position:sticky;top:0;background:var(--surface);z-index:2;color:var(--text-secondary);font-size:11.5px;font-weight:700}
 .inc-table .num{text-align:right;font-variant-numeric:tabular-nums}
 .inc-table tbody tr{cursor:pointer}
-.inc-table tbody tr:hover,.inc-table tbody tr.active{background:rgba(59,130,246,.08)}
+.inc-table tbody tr:hover{background:rgba(59,130,246,.06)}
+.inc-table tbody tr.active{background:rgba(59,130,246,.12);box-shadow:inset 3px 0 0 var(--blue)}
 .inc-amount{color:var(--green-dark);font-weight:700}
-.inc-detail-head{padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700}
+.inc-detail-head{display:flex;align-items:center;gap:8px;min-height:49px;padding:11px 14px;border-bottom:1px solid var(--border);font-weight:700;flex:0 0 auto}
+.inc-detail-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inc-detail-content{min-height:0;overflow:auto;flex:1}
 .inc-detail-empty{padding:34px 16px;text-align:center;color:var(--muted)}
-.inc-detail-section{padding:12px 12px 4px}
-.inc-detail-section h3{font-size:13px;margin-bottom:8px}
-.inc-chip{display:inline-flex;padding:3px 8px;border:1px solid var(--border);border-radius:999px;margin-left:6px;color:var(--text-secondary);font-size:11px}
-@media(max-width:1100px){.inc-layout{grid-template-columns:1fr}.inc-table-wrap{max-height:none}}
+.inc-detail-section{padding:11px 12px 14px;border-bottom:1px solid var(--border)}
+.inc-detail-section:last-child{border-bottom:0}
+.inc-detail-section-head{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.inc-detail-section h3{font-size:13px;margin:0}
+.inc-detail-table-wrap{max-height:330px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.inc-detail-table-wrap .inc-table{min-width:860px}
+.inc-chip{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--border);border-radius:999px;color:var(--text-secondary);font-size:11px;white-space:nowrap}
+.inc-chip.amount{color:var(--green-dark);border-color:rgba(16,185,129,.35);background:rgba(16,185,129,.08);font-weight:700}
+.inc-empty-icon{display:block;font-size:28px;margin-bottom:7px;opacity:.55}
+@media(max-width:1250px){.inc-layout{grid-template-columns:minmax(500px,.9fr) minmax(540px,1.1fr)}}
+@media(max-width:1050px){#page-incentive{height:auto}.inc-layout{grid-template-columns:1fr;height:auto}.inc-panel{min-height:430px}.inc-detail-content{max-height:620px}}
+@media(max-width:700px){#page-incentive .kpi-row{grid-template-columns:1fr}.inc-layout{display:block}.inc-panel{margin-bottom:12px}.inc-toolbar{grid-template-columns:1fr 100px 34px}.inc-toolbar-title{grid-column:1/-1}}
 #techCards,.tech-quarter{display:grid;gap:12px;min-width:0}
 .tech-overview,.tech-aligned-card{
   border:1px solid var(--border);border-radius:var(--radius-lg);background:#fff;box-shadow:var(--shadow-sm);min-width:0
@@ -1103,16 +1123,16 @@ tr.row-modified:hover{background:#fef9c3!important}
     <div id="page-incentive" style="display:none">
       <div class="kpi-row">
         <div class="kpi-card"><div class="kpi-label">Incentive ตามยอดขาย</div><div class="kpi-value" id="incSalesKpi">—</div><div class="kpi-sub" id="incSalesSub">บาท</div></div>
-        <div class="kpi-card"><div class="kpi-label">Incentive Smallware</div><div class="kpi-value" id="incSmallKpi">—</div><div class="kpi-sub">บาท</div></div>
+        <div class="kpi-card"><div class="kpi-label">Incentive Smallware</div><div class="kpi-value" id="incSmallKpi">—</div><div class="kpi-sub" id="incSmallSub">บาท</div></div>
         <div class="kpi-card"><div class="kpi-label">รวม Incentive</div><div class="kpi-value" id="incTotalKpi">—</div><div class="kpi-sub" id="incCountSub">0 คน</div></div>
       </div>
       <div class="inc-layout">
-        <section class="panel">
+        <section class="panel inc-panel" aria-label="สรุป Incentive">
           <div class="inc-toolbar">
-            <strong>Incentive</strong>
+            <span class="inc-toolbar-title">Incentive</span>
             <select class="filter-select" id="incPeriod" onchange="renderIncentive()"><option value="">ทุกงวด</option></select>
-            <input class="search-input" id="incSearch" placeholder="รหัสหรือชื่อพนักงาน" oninput="renderIncentive()"/>
-            <button class="btn-refresh" onclick="loadIncentive()" title="Refresh">↻</button>
+            <input class="search-input" type="search" id="incSearch" aria-label="ค้นหาพนักงาน" placeholder="รหัสหรือชื่อพนักงาน" oninput="renderIncentive()"/>
+            <button class="btn-refresh" onclick="loadIncentive()" aria-label="โหลดข้อมูล Incentive ใหม่" title="Refresh">↻</button>
           </div>
           <div class="inc-table-wrap">
             <table class="inc-table">
@@ -1121,9 +1141,9 @@ tr.row-modified:hover{background:#fef9c3!important}
             </table>
           </div>
         </section>
-        <section class="panel" id="incDetailPanel">
+        <section class="panel inc-panel" id="incDetailPanel">
           <div class="inc-detail-head" id="incDetailHead">รายละเอียด Incentive</div>
-          <div id="incDetailBody" class="inc-detail-empty">เลือกรายการพนักงานเพื่อดูรายละเอียด</div>
+          <div id="incDetailBody" class="inc-detail-content"><div class="inc-detail-empty"><span class="inc-empty-icon">☝</span>เลือกรายการพนักงานเพื่อดูรายละเอียด</div></div>
         </section>
       </div>
     </div>
@@ -2797,29 +2817,26 @@ function getFilteredIncentive(){
 function renderIncentive(){
   if(!data.inc)return;
   const rows=getFilteredIncentive();
+  if(!rows.some(row=>row.key===selectedIncentiveKey))selectedIncentiveKey=rows[0]?.key||'';
   const totalSales=rows.reduce((sum,row)=>sum+row.sales,0);
   const totalSmall=rows.reduce((sum,row)=>sum+row.small,0);
   document.getElementById('incSalesKpi').textContent=fmt(totalSales,2);
   document.getElementById('incSmallKpi').textContent=fmt(totalSmall,2);
   document.getElementById('incTotalKpi').textContent=fmt(totalSales+totalSmall,2);
   document.getElementById('incSalesSub').textContent='จำนวน '+rows.filter(row=>row.sales).length+' คน';
+  document.getElementById('incSmallSub').textContent='จำนวน '+rows.filter(row=>row.small).length+' คน';
   document.getElementById('incCountSub').textContent=rows.length+' คน';
   document.getElementById('incBody').innerHTML=rows.map(row=>`<tr data-inc-key="${escHtml(row.key)}" class="${row.key===selectedIncentiveKey?'active':''}" onclick="selectIncentive('${escHtml(row.key)}')">
     <td>${escHtml(row.empId||'—')}</td><td>${escHtml(row.empName||'—')}</td><td>${escHtml(row.period||'—')}</td>
     <td class="num">${row.sales?fmt(row.sales,2):'—'}</td><td class="num">${row.small?fmt(row.small,2):'—'}</td>
     <td class="num inc-amount">${fmt(row.sales+row.small,2)}</td></tr>`).join('')||
     '<tr><td colspan="6" class="inc-detail-empty">ไม่พบข้อมูล Incentive</td></tr>';
-  if(selectedIncentiveKey&&!rows.some(row=>row.key===selectedIncentiveKey)){
-    selectedIncentiveKey='';
-    renderIncentiveDetail(null);
-  }
+  renderIncentiveDetail(rows.find(row=>row.key===selectedIncentiveKey)||null);
 }
 
 function selectIncentive(key){
   selectedIncentiveKey=key;
-  const row=buildIncentiveRows().find(item=>item.key===key);
   renderIncentive();
-  renderIncentiveDetail(row);
 }
 
 function incentiveDetailRows(sheetName,summary){
@@ -2832,22 +2849,38 @@ function incentiveDetailRows(sheetName,summary){
 
 function incentiveRawTable(rows){
   if(!rows.length)return'<div class="inc-detail-empty">ไม่พบรายการรายละเอียด</div>';
-  const headers=[...new Set(rows.flatMap(row=>Object.keys(row)))]
-    .filter(header=>!/data\s*update/i.test(header)).slice(0,10);
-  return `<div class="inc-table-wrap"><table class="inc-table"><thead><tr>${headers.map(header=>`<th>${escHtml(header)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(row=>`<tr>${headers.map(header=>`<td class="${typeof row[header]==='number'?'num':''}">${escHtml(row[header]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const priority=['งวดจ่ายจริง','งวดยอดขาย','รหัสพนักงาน','ชื่อพนักงาน','DocuDate','DocuNo','เลขที่บิล','ยอดขาย','ยอดชำระ','วันที่รับชำระ','วันที่แนะนำ','Incentive'];
+  const available=[...new Set(rows.flatMap(row=>Object.keys(row)))]
+    .filter(header=>!/data\s*update/i.test(header));
+  const rank=header=>{
+    const normalized=header.replace(/\s+/g,'').toLowerCase();
+    const index=priority.findIndex(item=>item.replace(/\s+/g,'').toLowerCase()===normalized);
+    return index<0?priority.length:index;
+  };
+  const headers=available.sort((a,b)=>rank(a)-rank(b)).slice(0,12);
+  const display=value=>{
+    if(typeof value==='number')return fmt(value,2).replace(/\.00$/,'');
+    return value??'';
+  };
+  return `<div class="inc-detail-table-wrap"><table class="inc-table"><thead><tr>${headers.map(header=>`<th class="${/(ยอด|amount|incentive)/i.test(header)?'num':''}">${escHtml(header)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row=>`<tr>${headers.map(header=>`<td class="${typeof row[header]==='number'||/(ยอด|amount|incentive)/i.test(header)?'num':''}">${escHtml(display(row[header]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderIncentiveDetail(summary){
   const body=document.getElementById('incDetailBody');
   const head=document.getElementById('incDetailHead');
-  if(!summary){head.textContent='รายละเอียด Incentive';body.className='inc-detail-empty';body.textContent='เลือกรายการพนักงานเพื่อดูรายละเอียด';return;}
-  head.innerHTML=`${escHtml(summary.empId)} · ${escHtml(summary.empName)} <span class="inc-chip">งวดจ่าย ${escHtml(summary.period)}</span>`;
+  if(!summary){
+    head.textContent='รายละเอียด Incentive';
+    body.className='inc-detail-content';
+    body.innerHTML='<div class="inc-detail-empty"><span class="inc-empty-icon">☝</span>เลือกรายการพนักงานเพื่อดูรายละเอียด</div>';
+    return;
+  }
+  head.innerHTML=`<span class="inc-detail-title">${escHtml(summary.empId)} · ${escHtml(summary.empName)}</span><span class="inc-chip">งวดจ่าย ${escHtml(summary.period)}</span>`;
   const salesDetails=incentiveDetailRows('Detail_Incentive',summary);
   const smallDetails=incentiveDetailRows('Detail_Smallware',summary);
-  body.className='';
-  body.innerHTML=`<div class="inc-detail-section"><h3>Incentive ตามยอดขาย <span class="inc-chip">${fmt(summary.sales,2)} บาท</span></h3>${incentiveRawTable(salesDetails)}</div>
-    <div class="inc-detail-section"><h3>Incentive Smallware <span class="inc-chip">${fmt(summary.small,2)} บาท</span></h3>${incentiveRawTable(smallDetails)}</div>`;
+  body.className='inc-detail-content';
+  body.innerHTML=`<div class="inc-detail-section"><div class="inc-detail-section-head"><h3>Incentive ตามยอดขาย</h3><span class="inc-chip amount">${fmt(summary.sales,2)} บาท</span><span class="inc-chip">${salesDetails.length} รายการ</span></div>${incentiveRawTable(salesDetails)}</div>
+    <div class="inc-detail-section"><div class="inc-detail-section-head"><h3>Incentive Smallware</h3><span class="inc-chip amount">${fmt(summary.small,2)} บาท</span><span class="inc-chip">${smallDetails.length} รายการ</span></div>${incentiveRawTable(smallDetails)}</div>`;
 }
 
 function applyIncentiveFresh(res){
