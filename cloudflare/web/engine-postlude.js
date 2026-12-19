@@ -39,7 +39,7 @@ function getSheet(name) {
   if (Object.prototype.hasOwnProperty.call(COMMISSION_EXCEL_COLUMNS, name)) {
     var sheet = __excelSheets.get(name);
     if (!sheet) {
-      var rows = assignPaymentReceiver_(name, commissionCachedExcelRows_(name).filter(Boolean));
+      var rows = commissionCachedExcelRows_(name);
       var headers = (rows[0] || []).map(function (value) { return String(value).trim(); });
       var missing = COMMISSION_EXCEL_COLUMNS[name].filter(function (header) { return !headers.includes(header); });
       if (missing.length) throw new Error('ชีต ' + name + ' ไม่มีคอลัมน์ ' + missing.join(', '));

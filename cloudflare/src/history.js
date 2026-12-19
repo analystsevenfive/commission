@@ -41,11 +41,7 @@ const CHI = Object.freeze({
     'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
   DEDUCT_PREFIX: 'หักคอมลูกค้า ',
   // หักคอมลูกค้า: ยอดขายที่หัก = % ของยอดขายรวมของบิลที่ระบุ แล้วนำไปหักจากบิลที่คิดคอมในงวด
-  DEDUCT_MAX_BILLS: 50,
-  // ยอดคิดคอมเป็นของพนักงานรับชำระ เมื่อไม่ตรงกับคนขาย ตั้งแต่งวดนี้ (เหมือน Code.gs assignPaymentReceiver_)
-  PAYMENT_RECEIVER_FROM: '2026-12',
-  // รับชำระโดยบัญชีบริษัท: คอมยังเป็นของคนขาย
-  PAYMENT_RECEIVER_KEEP_SELLER: ['0108004']
+  DEDUCT_MAX_BILLS: 50
 });
 // A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, R is the customer deduction, S the gross.
 // Layout ids from Apps Script: 21 (A:U), 23 (A:W), 'X1' (A:X with gross before deduction), 'X' (current).
@@ -74,48 +70,8 @@ function CHI_context_({overdue,approvals,rates,nts,inc,hr,leaves}) {
     return {meta,leaveMap,overdueKeys,approved,rateMap,ntsMap,incMap,incPeriods,incRemarks,smallMap};
 }
 
-/** Same key as Code.gs normalizeEmpIdKey. */
-function CHI_empKey_(v){const s=CHI_text_(v);return /^\d+$/.test(s)?s.replace(/^0+(?=\d)/,''):s.toUpperCase();}
-/** Give each Report Commission row to the employee who received the payment (see CHI.PAYMENT_RECEIVER_FROM). */
-// A credit note (CN) never moves to its receiver: it follows whoever earned the commission of the
-// bill it refers to (RefDocuNo / lastinvno), and stays with its seller when that bill is not found.
-export function CHI_receiverRows_(rows) {
-  const keep=new Set(CHI.PAYMENT_RECEIVER_KEEP_SELLER.map(CHI_empKey_));
-  const seller=r=>r['รหัสพนักงาน']||r.EmpId||r.empId;
-  const doc=v=>CHI_text_(v).replace(/\s+/g,'').toUpperCase();
-  const billKey=(no,r)=>no+'|'+doc(r['สาขา']);
-  const receiverOf=r=>{
-    const receiver=CHI_text_(r['รหัสพนักงานรับชำระ']);
-    if(!receiver || !(CHI_period_(r['งวดคิดคอม'])>=CHI.PAYMENT_RECEIVER_FROM)) return null;
-    const key=CHI_empKey_(receiver);
-    if(key===CHI_empKey_(seller(r)) || keep.has(key)) return null;
-    return {code:receiver,name:CHI_text_(r['ชื่อพนักงานรับชำระ'])};
-  };
-  const originals=new Map(),mixed=new Set();
-  for(const r of rows){
-    const no=doc(r.DocuNo);
-    if(!no || no.startsWith('CN')) continue;
-    const key=billKey(no,r),earner=receiverOf(r)||{code:CHI_text_(seller(r)),name:CHI_text_(r['ชื่อพนักงาน'])};
-    const seen=originals.get(key);
-    if(seen && CHI_empKey_(seen.code)!==CHI_empKey_(earner.code)) mixed.add(key);
-    else if(!seen) originals.set(key,earner);
-  }
-  mixed.forEach(key=>originals.delete(key));
-  return rows.map(r=>{
-    let earner=receiverOf(r);
-    if(earner && doc(r.DocuNo).startsWith('CN')){
-      const ref=[r.RefDocuNo,r.lastinvno].map(doc).find(no=>no && originals.has(billKey(no,r)));
-      earner=ref?originals.get(billKey(ref,r)):null;
-      if(earner && CHI_empKey_(earner.code)===CHI_empKey_(seller(r))) earner=null;
-    }
-    if(!earner) return r;
-    return {...r,'รหัสพนักงาน':earner.code,'ชื่อพนักงาน':earner.name,
-      'รหัสพนักงานขาย':r['รหัสพนักงาน'],'ชื่อพนักงานขาย':r['ชื่อพนักงาน']};
-  });
-}
-
 export function calculateHistory(sources,archived,forcePeriods) {
-    const sales={...sources.sales,rows:CHI_receiverRows_(sources.sales.rows)};
+    const {sales}=sources;
     const {meta,leaveMap,overdueKeys,approved,rateMap,ntsMap,incMap,incPeriods,incRemarks,smallMap}=CHI_context_(sources);
     const periods = [...new Set(sales.rows.map(r=>CHI_period_(r['งวดคิดคอม'])).filter(Boolean))].sort();
     if (!periods.length) throw new Error('Report Commission ไม่มีงวดคิดคอมที่อ่านได้');
@@ -1073,7 +1029,6 @@ function CHI_deductionRemark_(remark,items) {
 function CHI_salesCut_(sources,period,code,branch,bills,cutCents,priorItems) {
   if(!sources?.sales?.rows) throw new Error('ไม่มีข้อมูลยอดขายสำหรับคำนวณยอดหัก');
   const ctx=CHI_context_(sources);
-  const salesRows=CHI_receiverRows_(sources.sales.rows);
   const wanted=new Set(bills.map(b=>b.bill.toUpperCase()));
   const rowCode=r=>CHI_code_(CHI_sourceCode_(r['รหัสพนักงาน']||r.EmpId||r.empId));
   const rowBranch=r=>{const b=CHI_branch_(r['สาขา']);return rowCode(r)==='0208008' && b==='SM' ? 'PK' : b;};
@@ -1082,7 +1037,7 @@ function CHI_salesCut_(sources,period,code,branch,bills,cutCents,priorItems) {
   const amountOf=r=>CHI_commissionAmount_(r['คิดค่าคอม0.5'])+CHI_commissionAmount_(r['คิดค่าคอมปกติ']);
   // Bill totals in satang, from this employee's bills that count for commission.
   const totals=new Map();
-  for(const r of salesRows){
+  for(const r of sources.sales.rows){
     if(!own(r) || CHI_excluded_(r,ctx.overdueKeys,ctx.approved)) continue;
     const bill=billOf(r);
     totals.set(bill,(totals.get(bill)||0)+Math.round(amountOf(r)*100));
@@ -1101,7 +1056,7 @@ function CHI_salesCut_(sources,period,code,branch,bills,cutCents,priorItems) {
     given+=cut;
     return {bill:b.bill,before:(b.left)/100,cut:cut/100,total:b.total,prior:b.total-b.left};
   });
-  const scaled=extra=>salesRows.map(r=>{
+  const scaled=extra=>sources.sales.rows.map(r=>{
     if(!own(r)) return r;
     const a=alloc.find(x=>x.bill===billOf(r));
     if(!a) return r;

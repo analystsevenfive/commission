@@ -53,8 +53,7 @@ function CHI_sources_() {
     const leaves = CHI_read_(CHI.LEAVE_ID, 'ลา', ['EmpCode','LeaveTypeName','LeaveDate','HourLeave']);
 
     return {
-      // รหัส/ชื่อพนักงานรับชำระ: ยอดคิดคอมเป็นของคนรับชำระ (src/history.js CHI_receiverRows_)
-      sales:CHI_project_(sales,['DocuNo','งวดคิดคอม','รหัสพนักงาน','ชื่อพนักงาน','สาขา','คิดค่าคอม0.5','คิดค่าคอมปกติ','RefDocuNo','lastinvno','รหัสพนักงานรับชำระ','ชื่อพนักงานรับชำระ']),
+      sales:CHI_project_(sales,['DocuNo','งวดคิดคอม','รหัสพนักงาน','ชื่อพนักงาน','สาขา','คิดค่าคอม0.5','คิดค่าคอมปกติ','RefDocuNo','lastinvno']),
       overdue:CHI_project_(overdue,['DocuNo','สาขา']),
       approvals:CHI_project_(approvals,['DocuNo','สาขา','Approved']),
       rates:CHI_project_(rates,['รหัสพนักงาน','ชื่อหนักงาน','ชื่อพนักงาน','สาขา','com %','com % SALE SUPPORT','com % OR','สถานะ']),
