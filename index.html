@@ -1723,8 +1723,7 @@ function logout(){
   overdueSavingDates.clear();
   clearApproveFilters();
   setTabVisible('deduct',false);
-  dcData=null;dc('Period').value='';dc('Find').value='';dc('Status').textContent='';dc('Review').hidden=true;
-  dc('Person').replaceChildren();
+  dcData=null;dcLoaded='';dcKey='';dc('Period').value='';dc('Person').value='';dc('Status').textContent='';dc('Review').hidden=true;
   dcRender();
   setTabVisible('salesupport',false);
   setTabVisible('technician',false);
@@ -5093,16 +5092,28 @@ tfoot td{height:42px}
   #page-deduct .dc-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   #page-deduct .dc-item{flex-wrap:wrap}
 }
+#page-deduct .dc-combo{position:relative}
+#page-deduct .dc-combo input{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+#page-deduct .dc-options{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:320px;overflow:auto;margin:0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.16)}
+#page-deduct .dc-options li{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;color:var(--text)}
+#page-deduct .dc-options li small{color:var(--red);font-weight:600;white-space:nowrap}
+#page-deduct .dc-options li[aria-selected=true]{background:color-mix(in srgb,var(--blue) 10%,var(--surface))}
+#page-deduct .dc-options li.none{cursor:default;color:var(--muted)}
+#page-deduct .dc-loading{margin-top:14px;padding:22px;border-radius:12px;text-align:center;color:var(--text-secondary);background:var(--bg)}
+#page-deduct .dc-bills{display:grid;gap:8px}
+#page-deduct .dc-bill{display:grid;grid-template-columns:28px minmax(0,1.2fr) minmax(0,1fr) 38px;gap:8px;align-items:center}
+#page-deduct .dc-bill-head{font-size:12px;font-weight:600;color:var(--text-secondary)}
+#page-deduct .dc-bill-no{text-align:center;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+#page-deduct .dc-bill .dc-btn{min-height:38px;padding:0;width:38px;font-size:16px}
+#page-deduct .dc-add{justify-self:start;margin-left:36px}
+#page-deduct .dc-calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:760px){#page-deduct .dc-calc{grid-template-columns:minmax(0,1fr)}#page-deduct .dc-add{margin-left:0}}
 </style>
 <fieldset id="dcControls">
 <div class="dc-head">
-  <div>
-    <h1 id="dcTitle">หักคอมลูกค้า</h1>
-    <p>เลือกพนักงานแล้วใส่ข้อมูลลูกค้า ยอดหักจะลงคอลัมน์ หักคอมลูกค้า ใน Commission_History ลดยอดที่ต้องได้ และเขียนรายละเอียดใน Remark</p>
-  </div>
+  <div><h1 id="dcTitle">หักคอมลูกค้า</h1></div>
   <div class="dc-tools">
     <label>งวดคิดคอม<input type="month" id="dcPeriod"></label>
-    <button type="button" class="dc-btn" onclick="dcRequest('list')" title="โหลดข้อมูลงวดนี้ใหม่">↻ โหลดใหม่</button>
     <button type="button" class="dc-btn" id="dcCheck" onclick="dcRequest('preview')" title="คำนวณเทียบกับชีตโดยไม่เขียนข้อมูล">ตรวจยอด</button>
     <button type="button" class="dc-btn" id="dcRun" onclick="dcRequest('run')" title="คำนวณและเขียน Commission_History ใหม่ทั้งงวด">คำนวณ History ทั้งงวด</button>
   </div>
@@ -5112,22 +5123,31 @@ tfoot td{height:42px}
 
 <div class="dc-card">
   <div class="dc-card-head"><h2><span class="dc-step">1</span>เลือกพนักงานที่ต้องหักคอม</h2><span class="dc-lock" id="dcLocked" hidden>🔒 งวดนี้ล็อกแล้ว แก้ไขไม่ได้</span></div>
-  <div class="dc-picker">
-    <label>ค้นหา<input type="search" id="dcFind" placeholder="รหัส ชื่อ หรือสาขา" autocomplete="off"></label>
-    <label>พนักงาน (รหัส · ชื่อ · สาขา)<select id="dcPerson"></select></label>
+  <div class="dc-combo">
+    <label for="dcPerson">พนักงาน (พิมพ์รหัส ชื่อ หรือสาขาเพื่อค้นหา)</label>
+    <input id="dcPerson" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dcOptions" autocomplete="off" placeholder="— เลือกพนักงาน —" style="margin-top:6px">
+    <ul class="dc-options" id="dcOptions" role="listbox" hidden></ul>
   </div>
   <div id="dcTotals"></div>
 </div>
 
 <div id="dcWork" hidden>
-<form class="dc-card" id="dcForm">
+<form class="dc-card" id="dcForm" novalidate>
 <fieldset id="dcEdit">
   <div class="dc-card-head"><h2><span class="dc-step">2</span><span id="dcFormTitle">เพิ่มรายการหักคอมลูกค้า</span></h2></div>
   <div class="dc-grid">
     <label><span>รหัสลูกค้า <span class="req">*</span></span><input name="customerCode" required maxlength="40" placeholder="เช่น C0001"></label>
     <label><span>ชื่อลูกค้า <span class="req">*</span></span><input name="customer" required maxlength="150" placeholder="ชื่อร้าน / บริษัท"></label>
-    <label><span>ยอดขาย (บาท) <span class="req">*</span></span><input name="sales" type="number" min="0" max="9999999999.99" step="0.01" required placeholder="0.00" inputmode="decimal"></label>
-    <label><span>ยอดหัก (บาท) <span class="req">*</span></span><input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required placeholder="0.00" inputmode="decimal"></label>
+    <div class="dc-bills wide">
+      <div class="dc-bill dc-bill-head"><span></span><span>เลขที่บิล (DocuNo) <span class="req">*</span></span><span>ยอดขายรายบิล (บาท) <span class="req">*</span></span><span></span></div>
+      <div class="dc-bills" id="dcBills"></div>
+      <button type="button" class="dc-btn small dc-add" id="dcAddBill">＋ เพิ่มบิล</button>
+    </div>
+    <div class="dc-calc wide">
+      <div class="dc-tile"><span>ยอดขายรวม</span><b id="dcSales">0.00</b></div>
+      <div class="dc-tile minus"><span>ยอดหัก (5% ของยอดขายรวม)</span><b id="dcAmount">0.00</b></div>
+      <div class="dc-tile net"><span>ยอดที่ต้องได้หลังบันทึก</span><b id="dcAfter">—</b></div>
+    </div>
     <label class="wide">หมายเหตุ<input name="note" maxlength="300" placeholder="ไม่บังคับ เช่น เหตุผลที่หัก"></label>
   </div>
   <div class="dc-form-foot">
@@ -5149,27 +5169,120 @@ tfoot td{height:42px}
 <script>
 const dc=id=>document.getElementById('dc'+id);
 const dcMoney=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-let dcData=null,dcItem=null,dcBusy=false;
+const DC_PERCENT=5,DC_MAX_BILLS=50;
+let dcData=null,dcLoaded='',dcKey='',dcItem=null,dcBusy=false,dcActive=-1;
 document.querySelector('#app .content').append(document.getElementById('page-deduct'));
+// Data stays loaded per period: coming back to the tab shows it at once.
 function dcActivate(){
   if(loginType!=='approver'||dcBusy)return;
   if(!dc('Period').value)dc('Period').value=getDefaultCommissionPeriod();
+  if(dcData&&dcLoaded===dc('Period').value)return;
   dcRequest('list');
 }
+function dcBillsText(e){
+  if(e.bills?.length)return 'บิล '+e.bills.map(b=>b.bill+' ('+dcMoney(b.sales)+')').join(', ');
+  return e.bill?'บิล '+e.bill:'';
+}
 function dcText(e){
-  return [[e.customerCode,e.customer].filter(Boolean).join(' '),e.bill&&'บิล '+e.bill,
+  return [[e.customerCode,e.customer].filter(Boolean).join(' '),dcBillsText(e),
     e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales),'หัก '+dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
 }
-function dcSelected(){return dcData?.records.find(r=>r.key===dc('Person').value)}
+function dcSelected(){return dcData?.records.find(r=>r.key===dcKey)}
 function dcStatus(text,kind=''){dc('Status').textContent=text;dc('Status').className=kind}
-function dcFillPeople(){
-  const select=dc('Person'),cur=select.value,q=dc('Find').value.trim().toLowerCase();
-  const records=dcData?.records||[];
-  const shown=records.filter(r=>r.key===cur||[r.code,r.name,r.branch].join(' ').toLowerCase().includes(q));
-  select.replaceChildren(new Option(records.length?(q&&!shown.length?'— ไม่พบพนักงานที่ค้นหา —':'— เลือกพนักงาน —'):'— ไม่มีข้อมูลในงวดนี้ —',''),
-    ...shown.map(r=>new Option([r.code,r.name,r.branch].filter(Boolean).join(' · ')+(r.amount?'  (หักแล้ว '+dcMoney(r.amount)+')':''),r.key)));
-  select.value=shown.some(r=>r.key===cur)?cur:'';
+const dcLabel=r=>[r.code,r.name,r.branch].filter(Boolean).join(' · ');
+
+// ── Employee picker: type to filter, arrows + Enter or click to choose ──
+function dcShowPerson(){const r=dcSelected();dc('Person').value=r?dcLabel(r):''}
+function dcMatches(){
+  const q=dc('Person').value.trim().toLowerCase(),r=dcSelected();
+  const all=dcData?.records||[];
+  if(!q||(r&&q===dcLabel(r).toLowerCase()))return all;
+  const words=q.split(/\s+/);
+  return all.filter(x=>{const text=dcLabel(x).toLowerCase();return words.every(w=>text.includes(w))});
 }
+function dcOpen(){
+  const list=dc('Options'),items=dcMatches();
+  list.replaceChildren();
+  if(!dcData){dcClose();return;}
+  if(!items.length){
+    const li=document.createElement('li');li.className='none';li.textContent='ไม่พบพนักงานที่ค้นหา';list.append(li);
+  }
+  items.forEach((r,i)=>{
+    const li=document.createElement('li');
+    li.id='dcOpt'+i;li.setAttribute('role','option');li.dataset.key=r.key;
+    li.setAttribute('aria-selected',String(i===dcActive));
+    const name=document.createElement('span');name.textContent=dcLabel(r);li.append(name);
+    if(r.amount){const s=document.createElement('small');s.textContent='หักแล้ว '+dcMoney(r.amount);li.append(s);}
+    li.onmousedown=ev=>{ev.preventDefault();dcChoose(r.key)};
+    list.append(li);
+  });
+  list.hidden=false;
+  dc('Person').setAttribute('aria-expanded','true');
+  const on=list.querySelector('[aria-selected=true]');
+  if(on){on.scrollIntoView({block:'nearest'});dc('Person').setAttribute('aria-activedescendant',on.id);}
+  else dc('Person').removeAttribute('aria-activedescendant');
+}
+function dcClose(){dc('Options').hidden=true;dc('Person').setAttribute('aria-expanded','false');dc('Person').removeAttribute('aria-activedescendant');dcActive=-1}
+function dcChoose(key){
+  dcClose();
+  const changed=key!==dcKey;
+  dcKey=key;dcShowPerson();
+  if(changed){dcStatus('');dcRender();}
+}
+dc('Person').onfocus=()=>{dc('Person').select();dcActive=-1;dcOpen()};
+dc('Person').oninput=()=>{dcActive=dcMatches().length?0:-1;dcOpen()};
+dc('Person').onblur=()=>{dcClose();dcShowPerson()};
+dc('Person').onkeydown=ev=>{
+  const n=dcMatches().length;
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+    ev.preventDefault();if(!n)return;
+    dcActive=ev.key==='ArrowDown'?(dcActive+1)%n:(dcActive<=0?n-1:dcActive-1);dcOpen();
+  }else if(ev.key==='Enter'){
+    ev.preventDefault();const r=dcMatches()[dcActive<0?0:dcActive];
+    if(r&&!dc('Options').hidden){dcChoose(r.key);dc('Person').blur();}
+  }else if(ev.key==='Escape'){dcClose();dcShowPerson();}
+};
+
+// ── Bills: one row per bill; the deduction is 5% of the total ──
+function dcAddBill(bill='',sales='',focus=false){
+  const rows=dc('Bills');
+  if(rows.children.length>=DC_MAX_BILLS){dcStatus('เพิ่มได้ไม่เกิน '+DC_MAX_BILLS+' บิลต่อรายการ','err');return;}
+  const row=document.createElement('div');
+  row.className='dc-bill';
+  row.innerHTML='<span class="dc-bill-no"></span><input name="bill" maxlength="40" placeholder="เลขที่บิล" aria-label="เลขที่บิล" autocomplete="off">'+
+    '<input name="sales" type="number" min="0.01" max="9999999999.99" step="0.01" placeholder="0.00" inputmode="decimal" aria-label="ยอดขายรายบิล">'+
+    '<button type="button" class="dc-btn" title="ลบบิลนี้" aria-label="ลบบิลนี้">×</button>';
+  row.querySelector('[name=bill]').value=bill;
+  row.querySelector('[name=sales]').value=sales;
+  row.querySelector('button').onclick=()=>{row.remove();if(!rows.children.length)dcAddBill();dcBillsChanged();};
+  row.querySelector('[name=sales]').onkeydown=ev=>{
+    if(ev.key==='Enter'&&row===rows.lastElementChild&&row.querySelector('[name=bill]').value.trim()){ev.preventDefault();dcAddBill('','',true);}
+  };
+  rows.append(row);
+  dcBillsChanged();
+  if(focus)row.querySelector('[name=bill]').focus();
+}
+function dcBills(){
+  return [...dc('Bills').children].map(row=>({bill:row.querySelector('[name=bill]').value.trim(),sales:row.querySelector('[name=sales]').value.trim()}))
+    .filter(b=>b.bill||b.sales);
+}
+function dcCents(bills){return bills.reduce((sum,b)=>sum+(Number(b.sales)>0?Math.round(Number(b.sales)*100):0),0)}
+function dcBillsChanged(){
+  const rows=[...dc('Bills').children];
+  rows.forEach((row,i)=>{row.querySelector('.dc-bill-no').textContent=i+1;row.querySelector('button').disabled=rows.length===1&&!dcBills().length;});
+  dcPreview();
+}
+function dcPreview(){
+  const r=dcSelected(),cents=dcCents(dcBills()),amount=Math.round(cents*DC_PERCENT/100)/100;
+  dc('Sales').textContent=dcMoney(cents/100);
+  dc('Amount').textContent=(amount?'−':'')+dcMoney(amount);
+  const p=dc('Preview');p.textContent='';p.className='';
+  if(!r){dc('After').textContent='—';return;}
+  const left=Math.round((r.net+(dcItem?.amount||0)-amount)*100)/100;
+  dc('After').textContent=dcMoney(left);
+  if(left<0){p.className='warn';p.innerHTML='ยอดหักเกินยอดที่ต้องได้ <b>'+dcMoney(-left)+'</b> บาท';}
+}
+
 function dcRender(){
   dc('Form').reset();
   const r=dcSelected();
@@ -5178,8 +5291,11 @@ function dcRender(){
   dc('Edit').disabled=!r||r.locked;
   dc('Work').hidden=!r;
   dc('Locked').hidden=!r?.locked;
+  dc('Person').disabled=!dcData;
+  dc('Person').placeholder=!dcData?'กำลังโหลดรายชื่อพนักงาน…':dcData.records.length?'— เลือกพนักงาน —':'— ไม่มีข้อมูลในงวดนี้ —';
   if(!r){
-    dc('Totals').innerHTML='<div class="dc-empty">'+(dcData?'เลือกพนักงานเพื่อดูยอดคอมและเพิ่มรายการหัก':'ยังไม่มีข้อมูล กด โหลดใหม่')+'</div>';
+    dc('Totals').innerHTML=dcData?'<div class="dc-empty">'+(dcData.records.length?'เลือกพนักงานเพื่อดูยอดคอมและเพิ่มรายการหัก':'ไม่มีพนักงานในงวดนี้')+'</div>'
+      :dcBusy?'<div class="dc-loading">กำลังโหลดข้อมูลงวด '+dc('Period').value+'…</div>':'';
     return;
   }
   dc('Totals').innerHTML='<div class="dc-totals">'+[['ยอดคอมสรุป',r.gross,''],['ก่อนหักลูกค้า',r.net+r.amount,''],['หักคอมลูกค้า',r.amount,'minus'],['ยอดที่ต้องได้',r.net,'net']]
@@ -5199,7 +5315,7 @@ function dcRender(){
     const title=document.createElement('strong');
     title.textContent=[e.customerCode,e.customer].filter(Boolean).join(' · ')||'ไม่ระบุลูกค้า';
     const sub=document.createElement('small');
-    sub.textContent=[e.bill&&'บิล '+e.bill,e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales)+' บาท',e.note].filter(Boolean).join(' · ')||'—';
+    sub.textContent=[dcBillsText(e),e.sales!=null&&e.sales!==''&&'ยอดขายรวม '+dcMoney(e.sales)+' บาท',e.note].filter(Boolean).join(' · ')||'—';
     main.append(title,sub);
     const amount=document.createElement('span');
     amount.className='dc-item-amount';
@@ -5217,7 +5333,10 @@ function dcRender(){
           if(label==='ลบ')return dcRequest('delete',e.id);
           dc('Form').reset();
           dcItem=e;
-          for(const k of ['customerCode','customer','sales','amount','note'])dc('Form').elements[k].value=e[k]??'';
+          for(const k of ['customerCode','customer','note'])dc('Form').elements[k].value=e[k]??'';
+          dc('Bills').replaceChildren();
+          const bills=e.bills?.length?e.bills:[{bill:e.bill||'',sales:e.sales??''}];
+          bills.forEach(b=>dcAddBill(b.bill,b.sales===''?'':Number(b.sales).toFixed(2)));
           dc('Save').textContent='บันทึกการแก้ไข';
           dc('FormTitle').textContent='แก้ไขรายการ · '+title.textContent;
           dc('Reset').textContent='ยกเลิกการแก้ไข';
@@ -5225,7 +5344,7 @@ function dcRender(){
           line.classList.add('editing');
           dcPreview();
           dc('Form').scrollIntoView({block:'nearest',behavior:'smooth'});
-          dc('Form').elements.amount.focus({preventScroll:true});
+          dc('Bills').querySelector('[name=bill]').focus({preventScroll:true});
         };
         actions.append(b);
       }
@@ -5246,23 +5365,33 @@ function dcRender(){
     dc('Log').append(none);
   }
 }
-function dcPreview(){
-  const r=dcSelected(),n=Number(dc('Form').elements.amount.value),p=dc('Preview');
-  if(!r||!n){p.textContent='';p.className='';return;}
-  const left=r.net+(dcItem?.amount||0)-n;
-  p.className=left<0?'warn':'';
-  p.innerHTML='ยอดที่ต้องได้หลังบันทึก <b>'+dcMoney(left)+'</b> บาท'+(left<0?' (ติดลบ)':'');
-}
 dc('Form').onreset=()=>{
   dcItem=null;dc('Save').textContent='＋ เพิ่มรายการ';dc('FormTitle').textContent='เพิ่มรายการหักคอมลูกค้า';
-  dc('Reset').textContent='ล้างฟอร์ม';dc('Preview').textContent='';dc('Preview').className='';
+  dc('Reset').textContent='ล้างฟอร์ม';
   dc('Rows').querySelectorAll('.editing').forEach(x=>x.classList.remove('editing'));
+  dc('Bills').replaceChildren();dcAddBill();
 };
-dc('Form').oninput=dcPreview;
+dc('AddBill').onclick=()=>dcAddBill('','',true);
+dc('Form').oninput=e=>{if(dc('Bills').contains(e.target))dcBillsChanged()};
 dc('Form').onsubmit=e=>{e.preventDefault();dcRequest('save',dcItem?.id)};
-dc('Person').onchange=()=>{dcStatus('');dcRender()};
-dc('Find').oninput=()=>{const before=dc('Person').value;dcFillPeople();if(dc('Person').value!==before)dcRender()};
 dc('Period').onchange=()=>dcRequest('list');
+dcAddBill();
+function dcCheckForm(){
+  const f=dc('Form').elements,bills=dcBills();
+  if(!f.customerCode.value.trim())return [f.customerCode,'ใส่รหัสลูกค้า'];
+  if(!f.customer.value.trim())return [f.customer,'ใส่ชื่อลูกค้า'];
+  if(!bills.length)return [dc('Bills').querySelector('[name=bill]'),'ใส่เลขที่บิลและยอดขายอย่างน้อย 1 บิล'];
+  const rows=[...dc('Bills').children];
+  for(const row of rows){
+    const bill=row.querySelector('[name=bill]'),sales=row.querySelector('[name=sales]');
+    if(!bill.value.trim()&&!sales.value.trim())continue;
+    if(!bill.value.trim())return [bill,'ใส่เลขที่บิลให้ครบทุกแถว'];
+    if(!(Number(sales.value)>0)||!/^\d{1,10}(\.\d{1,2})?$/.test(sales.value.trim()))return [sales,'ยอดขายบิล '+bill.value.trim()+' ต้องมากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง'];
+  }
+  const seen=new Set();
+  for(const b of bills){const k=b.bill.toUpperCase();if(seen.has(k))return [null,'เลขที่บิล '+b.bill+' ซ้ำกัน'];seen.add(k);}
+  return null;
+}
 function dcShowReview(result,period){
   const box=dc('Review');
   box.replaceChildren();
@@ -5292,36 +5421,63 @@ async function dcRequest(op,id){
   if(dcBusy)return;
   const period=dc('Period').value,r=dcSelected(),token=commissionSessionToken;
   const cmd={op,period,key:r?.key,id,version:r?.events.length};
-  if(op==='save')Object.assign(cmd,Object.fromEntries(new FormData(dc('Form'))));
+  if(op==='save'){
+    const problem=dcCheckForm();
+    if(problem){dcStatus(problem[1],'err');problem[0]?.focus();return;}
+    const f=dc('Form').elements;
+    Object.assign(cmd,{customerCode:f.customerCode.value.trim(),customer:f.customer.value.trim(),note:f.note.value.trim(),bills:dcBills()});
+  }
   if(op==='run'&&!confirm('คำนวณและเขียน Commission_History งวด '+period+' ใหม่ทั้งงวด? แถวที่ไม่ล็อกและไม่มีผลใหม่จะถูกนำออก'))return;
   if(op==='delete'&&!confirm('ลบรายการหักนี้และคืนยอดให้พนักงาน?'))return;
   dcBusy=true;
   dc('Controls').disabled=true;
-  dcStatus('กำลังดำเนินการ…');
-  if(op!=='preview'){
+  dcStatus({save:'กำลังบันทึก…',delete:'กำลังลบ…',run:'กำลังคำนวณ History ทั้งงวด…',preview:'กำลังตรวจยอด…'}[op]||'');
+  if(op==='list'){
     dc('Review').hidden=true;
-    dcData=null;
-    if(op==='list'&&cmd.key===undefined)dc('Find').value='';
-    dcFillPeople();
+    if(dcLoaded!==period){dcData=null;dcKey='';dcShowPerson();}
     dcRender();
   }
   try{
     if(!period)throw Error('เลือกงวดคิดคอม');
     let result=await window.historyCommand(cmd);
     if(op==='run')result=await window.historyCommand({op:'list',period});
-    if(token!==commissionSessionToken||requestedTab!=='deduct')return;
+    if(token!==commissionSessionToken)return;
     if(op==='preview'){
       dcShowReview(result,period);
       dcStatus('ตรวจยอดเท่านั้น ยังไม่เขียน Commission_History');
       return;
     }
-    dcData=result;
-    dcFillPeople();
-    if(cmd.key&&result.records.some(x=>x.key===cmd.key))dc('Person').value=cmd.key;
+    dcData=result;dcLoaded=period;
+    if(!result.records.some(x=>x.key===dcKey))dcKey='';
+    dcShowPerson();
     dcRender();
+    if(op!=='list'){data.ss=null;data.tech=null;}
     const done={save:'บันทึกรายการหักแล้ว',delete:'ลบรายการหักแล้ว',run:'คำนวณ History ทั้งงวดแล้ว'}[op];
-    dcStatus(done?done+' · หน้า Summary จะเปลี่ยนหลังซิงก์และโหลดใหม่':'',done?'ok':'');
-  }catch(e){dcStatus(e.message+' กรุณาโหลดใหม่เพื่อตรวจสอบผล','err')}
+    dcStatus(done?done+' · อัปเดต Commission_History และหน้า Summary แล้ว':'',done?'ok':'');
+  }catch(e){
+    if(token!==commissionSessionToken)return;
+    const stale=/เปลี่ยน|โหลดใหม่/.test(e.message);
+    dcStatus(stale?'ข้อมูลมีการเปลี่ยนแปลง ดึงข้อมูลล่าสุดให้แล้ว กรุณาตรวจสอบแล้วบันทึกอีกครั้ง':e.message,'err');
+    if(op==='list'&&!dcData)dcRender();
+    if(stale&&op!=='list'){dcBusy=false;dc('Controls').disabled=false;await dcRefresh(period);return;}
+  }
+  finally{dcBusy=false;dc('Controls').disabled=false}
+}
+// Reload the period without clearing the form, after another change was found.
+async function dcRefresh(period){
+  try{
+    dcBusy=true;dc('Controls').disabled=true;
+    const result=await window.historyCommand({op:'list',period});
+    const f=dc('Form').elements,item=dcItem;
+    const keep={customerCode:f.customerCode.value,customer:f.customer.value,note:f.note.value,bills:dcBills()};
+    dcData=result;dcLoaded=period;
+    if(!result.records.some(x=>x.key===dcKey))dcKey='';
+    dcShowPerson();dcRender();
+    if(!item&&dcSelected()){
+      for(const k of ['customerCode','customer','note'])f[k].value=keep[k];
+      if(keep.bills.length){dc('Bills').replaceChildren();keep.bills.forEach(b=>dcAddBill(b.bill,b.sales));}
+    }
+  }catch(e){dcStatus(e.message,'err')}
   finally{dcBusy=false;dc('Controls').disabled=false}
 }
 </script>

@@ -309,6 +309,19 @@ function doPost(e) {
       return reply({protocol:4,success:false,message:err.message});
     }
   }
+  // Sent by the Worker after a customer deduction is saved: upload the snapshot now.
+  if (body.action === 'pushSnapshot') {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) return reply({success: false, message: 'busy'});
+    try {
+      return reply({success: true, result: cfPushSnapshot_(true)});
+    } catch (err) {
+      console.error('doPost pushSnapshot: ' + err.message);
+      return reply({success: false, message: err.message});
+    } finally {
+      lock.releaseLock();
+    }
+  }
   if (body.action !== 'mirrorApprovals') return reply({success: false, message: 'unknown action'});
 
   const lock = LockService.getScriptLock();

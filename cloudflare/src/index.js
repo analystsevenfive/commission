@@ -3,7 +3,7 @@
 // Payroll runs on the Worker. Interactive bill views still use the browser snapshot.
 // D1 holds only small, mutable data: users, sessions and approvals (ApproveStatus).
 
-import {runHistory} from './history.js';
+import {runHistory,pushSnapshot} from './history.js';
 import engineSource from './generated/engine.txt';
 
 const SESSION_SECONDS = 21600;         // 6 hours, same as the Apps Script version
@@ -54,7 +54,9 @@ async function route(request, env, url, ctx) {
     if (session.role !== 'approver') return fail('เฉพาะ Approver',403);
     const command=await readJson(request,8192);
     try {
-      return json(await runHistory(env,command,session.emp_id));
+      const result=await runHistory(env,command,session.emp_id);
+      if(['save','delete','run'].includes(command.op))ctx.waitUntil(pushSnapshot(env).catch(e=>console.error('pushSnapshot',e)));
+      return json(result);
     } catch(error) {
       return fail(error.message,400);
     }

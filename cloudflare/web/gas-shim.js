@@ -240,7 +240,11 @@
     });
   }
 
-  window.historyCommand = body => api('/api/history',{method:'POST',body});
+  window.historyCommand = async function (body) {
+    var result = await api('/api/history', {method: 'POST', body: body});
+    if (result && result.updated && window.CommissionEngine) CommissionEngine.patchHistory(result.updated);
+    return result;
+  };
   window.google = window.google || {};
   window.google.script = { run: runner(null, null, undefined) };
 })();

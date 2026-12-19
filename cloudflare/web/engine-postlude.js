@@ -124,6 +124,31 @@ function __load(snapshot, approvalRecords) {
   __setApprovals(approvalRecords, false);
 }
 
+// After a deduction is saved on the Worker, update the loaded Commission_History
+// the same way getDisplayValues shows it, so Summary changes without a new snapshot.
+function __patchHistory(change) {
+  var values = __engine.snapshot && __engine.snapshot.sheets && __engine.snapshot.sheets.Commission_History;
+  if (!values || !values.length || !change) return false;
+  var header = values[0].map(function (h) { return String(h == null ? '' : h).trim(); });
+  var col = function (name) { return header.indexOf(name); };
+  var period = col('งวดคิดคอม'), code = col('รหัสพนักงาน'), branch = col('สาขา');
+  var deduct = col('หักคอมลูกค้า'), net = col('ยอดที่ต้องได้'), remark = col('Remark');
+  if ([period, code, branch, deduct, net].some(function (i) { return i < 0; })) return false;
+  var id = function (v) { var s = String(v == null ? '' : v).trim(); return /^\d+$/.test(s) ? s.padStart(7, '0') : s; };
+  var money = function (n) { return Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  var row = values.slice(1).find(function (line) {
+    return line && String(line[period] || '').trim() === change.period &&
+      id(line[code]) === id(change.code) && String(line[branch] || '').trim() === change.branch;
+  });
+  if (!row) return false;
+  row[deduct] = money(change.deduct);
+  row[net] = money(change.net);
+  if (remark >= 0) row[remark] = String(change.remark || '').replace(/^'/, '');
+  __clearDataCaches();
+  __engine.sheets.set('Commission_History', __makeSheet(values));
+  return true;
+}
+
 var __functions = {
   getCommissionData: getCommissionData,
   getCommissionBreakdown: getCommissionBreakdown,
@@ -152,6 +177,7 @@ return {
   },
   endSession: endCommissionSession,
   overdueKey: overdueKey_,
+  patchHistory: __patchHistory,
   call: function (name, args) {
     var fn = __functions[name];
     if (!fn) throw new Error('ไม่รองรับฟังก์ชัน ' + name);

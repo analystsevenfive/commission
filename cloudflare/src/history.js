@@ -39,7 +39,10 @@ const CHI = Object.freeze({
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
     'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'หักคอมลูกค้า', 'ยอดคอมสรุป',
     'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
-  DEDUCT_PREFIX: 'หักคอมลูกค้า '
+  DEDUCT_PREFIX: 'หักคอมลูกค้า ',
+  // ยอดหัก = 5% ของยอดขายรวมทุกบิล
+  DEDUCT_PERCENT: 5,
+  DEDUCT_MAX_BILLS: 50
 });
 // A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, R is the customer deduction, S the gross.
 // Layout ids from Apps Script: 21 (A:U), 23 (A:W), 'X1' (A:X with gross before deduction), 'X' (current).
@@ -1001,7 +1004,8 @@ const CHI_money_=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,ma
 function CHI_deductionRemark_(remark,items) {
   const lines=CHI_text_(remark).replace(/^'/,'').split('\n').filter(l=>l && !l.startsWith(CHI.DEDUCT_PREFIX));
   for(const e of items) lines.push(CHI.DEDUCT_PREFIX+CHI_money_(e.amount)+' บาท · '+
-    [e.customerCode,e.customer].filter(Boolean).join(' ')+(e.bill?' · บิล '+e.bill:'')+
+    [e.customerCode,e.customer].filter(Boolean).join(' ')+
+    (e.bills?.length?' · บิล '+e.bills.map(b=>b.bill).join(', '):e.bill?' · บิล '+e.bill:'')+
     (e.sales!=null && e.sales!==''?' · ยอดขาย '+CHI_money_(e.sales)+' บาท':'')+(e.note?' · '+e.note:''));
   return lines.join('\n');
 }
@@ -1018,12 +1022,20 @@ function CHI_change_(row,cmd,actor,now) {
     entry={...prior,deleted:true};
   } else {
     const customerCode=CHI_text_(cmd.customerCode), customer=CHI_text_(cmd.customer), note=CHI_text_(cmd.note);
-    const sales=CHI_text_(cmd.sales);
-    if(!customerCode || !customer || customerCode.length>40 || customer.length>150 || note.length>300 ||
-       !/^\d{1,10}(\.\d{1,2})?$/.test(sales) ||
-       !/^\d{1,9}(\.\d{1,2})?$/.test(String(cmd.amount)) || !(Number(cmd.amount)>0))
-      throw new Error('กรุณาตรวจสอบรหัสลูกค้า ชื่อลูกค้า ยอดขาย และยอดหัก');
-    entry={id:prior?prior.id:String(events.length+1),customerCode,customer,sales:Number(sales),note,amount:Number(cmd.amount)};
+    if(!customerCode || !customer || customerCode.length>40 || customer.length>150 || note.length>300)
+      throw new Error('กรุณาตรวจสอบรหัสลูกค้าและชื่อลูกค้า');
+    if(!Array.isArray(cmd.bills) || !cmd.bills.length || cmd.bills.length>CHI.DEDUCT_MAX_BILLS)
+      throw new Error('ใส่เลขที่บิลและยอดขายอย่างน้อย 1 บิล (ไม่เกิน '+CHI.DEDUCT_MAX_BILLS+' บิล)');
+    const bills=cmd.bills.map(b=>({bill:CHI_text_(b?.bill),sales:CHI_text_(b?.sales)}));
+    if(bills.some(b=>!b.bill || b.bill.length>40 || !/^\d{1,10}(\.\d{1,2})?$/.test(b.sales) || !(Number(b.sales)>0)))
+      throw new Error('กรุณาตรวจสอบเลขที่บิลและยอดขายรายบิล');
+    if(new Set(bills.map(b=>b.bill.toUpperCase())).size!==bills.length) throw new Error('เลขที่บิลซ้ำกัน');
+    // Whole satang, so the 5% is the same in the browser and on the server.
+    const cents=bills.reduce((sum,b)=>sum+Math.round(Number(b.sales)*100),0);
+    const deduction=Math.round(cents*CHI.DEDUCT_PERCENT/100)/100;
+    if(!(deduction>0)) throw new Error('ยอดหักต้องมากกว่า 0');
+    entry={id:prior?prior.id:String(events.length+1),customerCode,customer,
+      bills:bills.map(b=>({bill:b.bill,sales:Number(b.sales)})),sales:cents/100,percent:CHI.DEDUCT_PERCENT,note,amount:deduction};
   }
   const next=CHI_roundCom_(amount-(prior?prior.amount:0)+(entry.deleted?0:entry.amount));
   const net=CHI_net_(CHI_roundCom_(row[C.net]+amount),next);
@@ -1078,7 +1090,7 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
     return {success:true,...summary};
   }
   const records=[];
-  let patch;
+  let patch,updated;
   for(const [index,original] of rows.entries()){
     if(CHI_period_(original[2])!==period||!original[6]||original[6]===original[11]||original[C.net]==='')continue;
     const key=JSON.stringify([String(original[6]),String(original[8])]);
@@ -1087,6 +1099,8 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
       if(patch)throw Error('พบพนักงานซ้ำในงวดและสาขาเดียวกัน');
       row=CHI_change_(original,command,actor,new Date());
       patch={index,key,period,cells:row.slice(C.deduct,C.width)};
+      // The browser patches its loaded copy of the sheet, so Summary shows the change at once.
+      updated={period,code:String(row[6]),branch:String(row[8]),deduct:row[C.deduct],net:row[C.net],remark:row[C.remark]};
     }
     const ledger=CHI_ledger_(row);
     records.push({key,code:String(row[6]),name:row[7],branch:row[8],gross:row[C.gross],net:row[C.net],
@@ -1096,7 +1110,16 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
     if(!patch)throw Error('ไม่พบพนักงานในงวดนี้');
     await exchange({action:'historyWrite',revision,patch});
   }
-  return {success:true,ready:true,records};
+  return {success:true,ready:true,records,...(updated?{updated}:{})};
+}
+
+/** Ask Apps Script to upload a fresh snapshot, so every signed-in browser gets the change. */
+export async function pushSnapshot(env) {
+  if(!env.APPS_SCRIPT_URL||!env.SYNC_SECRET)return;
+  const response=await fetch(env.APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'pushSnapshot',secret:env.SYNC_SECRET})});
+  const result=await response.json().catch(()=>null);
+  if(!result?.success)console.error('pushSnapshot',result?.message||response.status);
 }
 
 export async function runHistory(env,command,actor,scheduled=false) {

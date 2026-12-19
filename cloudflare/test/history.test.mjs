@@ -125,16 +125,19 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   assert.equal(get('0425025')[11],'Technician');
   assert.match(get('0999003')[20],/ลา/);
   const key=(await call('list')).records.find(r=>r.code==='0126052').key;
-  const cmd={key,customerCode:'C1',customer:'A',sales:'1000',amount:'100',version:0};
-  await assert.rejects(call('save',{...cmd,sales:''}),/ยอดขาย/);
-  await call('save',cmd);
+  const cmd={key,customerCode:'C1',customer:'A',bills:[{bill:'B1',sales:'1500'},{bill:'B2',sales:'500.00'}],version:0};
+  await assert.rejects(call('save',{...cmd,bills:[{bill:'B1',sales:''}]}),/ยอดขาย/);
+  await assert.rejects(call('save',{...cmd,bills:[{bill:'B1',sales:'1'},{bill:'b1',sales:'2'}]}),/ซ้ำ/);
+  await assert.rejects(call('save',{...cmd,bills:[]}),/บิล/);
+  const saved=await call('save',cmd);
+  assert.deepEqual(saved.updated,{period,code:'0126052',branch:get('0126052')[8],deduct:100,net:280,remark:get('0126052')[20]});
   assert.deepEqual(get('0126052').slice(17,20),[100,380,280]);
-  assert.match(get('0126052')[20],/^หักคอมลูกค้า 100\.00 บาท · C1 A · ยอดขาย 1,000\.00 บาท$/m);
+  assert.match(get('0126052')[20],/^หักคอมลูกค้า 100\.00 บาท · C1 A · บิล B1, B2 · ยอดขาย 2,000\.00 บาท$/m);
   await assert.rejects(call('save',cmd),/โหลดใหม่/);
   await processHistory({op:'run'},'cron',exchange,true);
   assert.equal(get('0126052')[19],280);
   assert.equal(get('0126052')[20].match(/หักคอมลูกค้า/g).length,1);
-  await call('save',{...cmd,version:1,id:'1',amount:10});
+  await call('save',{...cmd,version:1,id:'1',bills:[{bill:'B3',sales:'200'}]});
   assert.equal(get('0126052')[19],370);
   assert.match(get('0126052')[20],/หักคอมลูกค้า 10\.00 บาท/);
   await call('delete',{key,id:'1',version:2});
@@ -173,7 +176,7 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   const {records}=await processHistory({op:'list',period},'actor',request);
   assert.deepEqual(Array.from(table[0]),Array.from(vm.runInContext("CHI.HEADER",bridge)));
   assert.deepEqual(table[1].slice(15,20),[50,30,0,380,380]);
-  const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',sales:'500',amount:'20'};
+  const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',bills:[{bill:'X1',sales:'400'}]};
   await assert.rejects(processHistory(save,'actor',body=>{
     if(body.action==='historyWrite')table[1][22]='locked';
     return request(body);
@@ -184,7 +187,7 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   assert.equal(table[1][17],20);
   assert.equal(table[1][18],380);
   assert.equal(table[1][19],360);
-  assert.match(table[1][20],/หักคอมลูกค้า 20\.00 บาท · C1 A · ยอดขาย 500\.00 บาท/);
+  assert.match(table[1][20],/หักคอมลูกค้า 20\.00 บาท · C1 A · บิล X1 · ยอดขาย 400\.00 บาท/);
   assert.equal(table[0].length,24);
 });
 
