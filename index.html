@@ -1723,7 +1723,7 @@ function logout(){
   overdueSavingDates.clear();
   clearApproveFilters();
   setTabVisible('deduct',false);
-  dcData=null;dc('Period').value='';
+  dcData=null;dc('Period').value='';dc('Find').value='';dc('Status').textContent='';dc('Review').hidden=true;
   dc('Person').replaceChildren();
   dcRender();
   setTabVisible('salesupport',false);
@@ -5029,42 +5029,122 @@ tfoot td{height:42px}
   }
 }
 </style>
-<section id="page-deduct" class="panel" aria-labelledby="dcTitle" style="display:none">
+<section id="page-deduct" aria-labelledby="dcTitle" style="display:none">
 <style>
-#page-deduct{max-width:960px;margin:0 auto;padding:22px 24px}
-#page-deduct .dc-intro{color:var(--text-secondary);margin:-6px 0 18px}
-#page-deduct .dc-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-#page-deduct :is(button,select,input){font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #99aabd66;background:transparent;color:inherit;min-width:0}
-#page-deduct button{cursor:pointer}
-#page-deduct button.primary{background:#185aca;color:white}
+#page-deduct{max-width:1040px;margin:0 auto}
+#page-deduct [hidden]{display:none!important}
+#page-deduct fieldset{border:0;padding:0;margin:0;min-width:0}
+#page-deduct .dc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+#page-deduct .dc-head h1{font-size:22px;margin:0 0 4px}
+#page-deduct .dc-head p{margin:0;color:var(--text-secondary);max-width:560px}
+#page-deduct .dc-tools{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+#page-deduct .dc-tools label{width:170px}
+#page-deduct .dc-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-sm);padding:18px 20px;margin-bottom:14px}
+#page-deduct .dc-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#page-deduct h2{display:flex;align-items:center;gap:10px;font-size:15px;margin:0}
+#page-deduct .dc-step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 14%,var(--surface));color:var(--blue);font-size:12.5px;font-weight:700;flex:none}
+#page-deduct label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--text-secondary);min-width:0}
+#page-deduct label .req{color:var(--red)}
+#page-deduct :is(input,select){font:inherit;font-size:14px;min-height:42px;padding:8px 12px;border:1.5px solid var(--border);border-radius:10px;background:var(--field,#f9fafb);color:var(--text);outline:none;width:100%}
+#page-deduct :is(input,select):focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 15%,transparent);background:var(--surface)}
+#page-deduct input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+#page-deduct .dc-btn{font:inherit;font-weight:600;font-size:13px;min-height:42px;padding:8px 15px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s,background-color .15s}
+#page-deduct .dc-btn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+#page-deduct .dc-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.22)}
+#page-deduct .dc-btn.primary:hover:not(:disabled){background:#1d4ed8;color:#fff}
+#page-deduct .dc-btn.small{min-height:32px;padding:4px 11px;font-size:12px}
+#page-deduct .dc-btn.danger:hover:not(:disabled){border-color:var(--red);color:var(--red)}
 #page-deduct :disabled{opacity:.55;cursor:default}
-#page-deduct fieldset{border:0;padding:0;min-width:0}
-#page-deduct label{display:grid;gap:4px;flex:1;min-width:140px}
-#page-deduct .dc-totals{background:#4285f415;padding:14px;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}
-#page-deduct .dc-totals b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-#page-deduct .dc-entry{padding:9px 0;border-bottom:1px solid #99aabd44;overflow-wrap:anywhere}
-#page-deduct summary{cursor:pointer;margin:14px 0}
-#dcStatus{margin-top:10px;white-space:pre-line}
+#page-deduct .dc-picker{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:12px}
+#page-deduct .dc-empty{margin-top:14px;padding:22px;border:1.5px dashed var(--border);border-radius:12px;text-align:center;color:var(--muted)}
+#page-deduct .dc-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+#page-deduct .dc-tile{padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--border-light)}
+#page-deduct .dc-tile span{display:block;font-size:11.5px;color:var(--text-secondary);font-weight:600}
+#page-deduct .dc-tile b{display:block;margin-top:3px;font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+#page-deduct .dc-tile.minus{background:color-mix(in srgb,var(--red) 8%,var(--surface));border-color:color-mix(in srgb,var(--red) 25%,var(--border))}
+#page-deduct .dc-tile.minus b{color:var(--red)}
+#page-deduct .dc-tile.net{background:color-mix(in srgb,var(--green-dark) 9%,var(--surface));border-color:color-mix(in srgb,var(--green-dark) 28%,var(--border))}
+#page-deduct .dc-tile.net b{color:var(--green-dark)}
+#page-deduct .dc-lock{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--warning-bg,#fffbeb);color:var(--warning-ink,#92400e);border:1px solid var(--warning-edge,#fde68a)}
+#page-deduct .dc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#page-deduct .dc-grid .wide{grid-column:1/-1}
+#page-deduct .dc-form-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light)}
+#page-deduct .dc-form-foot .dc-btn:first-of-type{margin-left:auto}
+#dcPreview{font-size:13px;font-weight:600;color:var(--text-secondary)}
+#dcPreview b{color:var(--green-dark);font-variant-numeric:tabular-nums}
+#dcPreview.warn b{color:var(--red)}
+#page-deduct .dc-item{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border-light)}
+#page-deduct .dc-item:last-child{border-bottom:0}
+#page-deduct .dc-item-main{flex:1;min-width:0;overflow-wrap:anywhere}
+#page-deduct .dc-item-main strong{display:block;font-size:13.5px}
+#page-deduct .dc-item-main small{display:block;color:var(--text-secondary);font-size:12px;margin-top:2px}
+#page-deduct .dc-item-amount{font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+#page-deduct .dc-item-actions{display:flex;gap:6px}
+#page-deduct .dc-item.editing{background:color-mix(in srgb,var(--blue) 6%,var(--surface));margin:0 -10px;padding:12px 10px;border-radius:10px}
+#page-deduct .dc-none{color:var(--muted);padding:6px 0}
+#page-deduct details summary{cursor:pointer;color:var(--blue);font-weight:600;margin-top:4px}
+#page-deduct .dc-log{padding:8px 0;border-bottom:1px solid var(--border-light);font-size:12.5px;color:var(--text-secondary);overflow-wrap:anywhere}
+#dcStatus{margin-bottom:14px;padding:11px 14px;border-radius:12px;white-space:pre-line;font-weight:600;background:color-mix(in srgb,var(--blue) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--blue) 25%,var(--border));color:var(--text)}
+#dcStatus.ok{background:var(--success-bg,#ecfdf5);border-color:var(--success-edge,#a7f3d0);color:var(--success-ink,#065f46)}
+#dcStatus.err{background:var(--danger-bg,#fef2f2);border-color:var(--danger-edge,#fecaca);color:var(--danger-ink,#991b1b)}
+#dcStatus:empty{display:none}
+@media(max-width:760px){
+  #page-deduct .dc-picker,#page-deduct .dc-grid{grid-template-columns:minmax(0,1fr)}
+  #page-deduct .dc-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #page-deduct .dc-item{flex-wrap:wrap}
+}
 </style>
-<h1 id="dcTitle" class="od-title">หักคอมลูกค้า</h1>
-<p class="dc-intro">เลือกพนักงานที่ต้องหักคอม แล้วใส่ข้อมูลลูกค้า ยอดหักจะลงคอลัมน์ หักคอมลูกค้า ใน Commission_History ลดยอดที่ต้องได้ และเขียนรายละเอียดใน Remark</p>
 <fieldset id="dcControls">
-<div class="dc-line"><label>งวดคิดคอม<input type="month" id="dcPeriod"></label>
-<button onclick="dcRequest('list')">โหลดใหม่</button><button id="dcCheck" onclick="dcRequest('preview')">ตรวจยอดก่อนเขียน</button><button id="dcRun" onclick="dcRequest('run')">คำนวณ History ทั้งงวด</button></div>
-<label>หักจากพนักงาน (รหัส · ชื่อ · สาขา)<select id="dcPerson"></select></label>
-<div id="dcTotals" class="dc-totals"></div>
-<form id="dcForm">
-<fieldset id="dcEdit">
-<div class="dc-line"><label>รหัสลูกค้า<input name="customerCode" required maxlength="40"></label><label>ชื่อลูกค้า<input name="customer" required maxlength="150"></label></div>
-<div class="dc-line"><label>ยอดขาย (บาท)<input name="sales" type="number" min="0" max="9999999999.99" step="0.01" required></label>
-<label>ยอดหัก (บาท)<input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required></label></div>
-<div class="dc-line"><label>หมายเหตุ<input name="note" maxlength="300"></label><button type="reset">ล้าง</button><button class="primary" id="dcSave">เพิ่มรายการ</button></div>
-<div id="dcPreview"></div>
-</fieldset></form>
-<div id="dcRows"></div>
-<details><summary>ประวัติการแก้ไข</summary><div id="dcLog"></div></details>
-</fieldset>
+<div class="dc-head">
+  <div>
+    <h1 id="dcTitle">หักคอมลูกค้า</h1>
+    <p>เลือกพนักงานแล้วใส่ข้อมูลลูกค้า ยอดหักจะลงคอลัมน์ หักคอมลูกค้า ใน Commission_History ลดยอดที่ต้องได้ และเขียนรายละเอียดใน Remark</p>
+  </div>
+  <div class="dc-tools">
+    <label>งวดคิดคอม<input type="month" id="dcPeriod"></label>
+    <button type="button" class="dc-btn" onclick="dcRequest('list')" title="โหลดข้อมูลงวดนี้ใหม่">↻ โหลดใหม่</button>
+    <button type="button" class="dc-btn" id="dcCheck" onclick="dcRequest('preview')" title="คำนวณเทียบกับชีตโดยไม่เขียนข้อมูล">ตรวจยอด</button>
+    <button type="button" class="dc-btn" id="dcRun" onclick="dcRequest('run')" title="คำนวณและเขียน Commission_History ใหม่ทั้งงวด">คำนวณ History ทั้งงวด</button>
+  </div>
+</div>
 <div id="dcStatus" role="status"></div>
+<div class="dc-card" id="dcReview" hidden></div>
+
+<div class="dc-card">
+  <div class="dc-card-head"><h2><span class="dc-step">1</span>เลือกพนักงานที่ต้องหักคอม</h2><span class="dc-lock" id="dcLocked" hidden>🔒 งวดนี้ล็อกแล้ว แก้ไขไม่ได้</span></div>
+  <div class="dc-picker">
+    <label>ค้นหา<input type="search" id="dcFind" placeholder="รหัส ชื่อ หรือสาขา" autocomplete="off"></label>
+    <label>พนักงาน (รหัส · ชื่อ · สาขา)<select id="dcPerson"></select></label>
+  </div>
+  <div id="dcTotals"></div>
+</div>
+
+<div id="dcWork" hidden>
+<form class="dc-card" id="dcForm">
+<fieldset id="dcEdit">
+  <div class="dc-card-head"><h2><span class="dc-step">2</span><span id="dcFormTitle">เพิ่มรายการหักคอมลูกค้า</span></h2></div>
+  <div class="dc-grid">
+    <label><span>รหัสลูกค้า <span class="req">*</span></span><input name="customerCode" required maxlength="40" placeholder="เช่น C0001"></label>
+    <label><span>ชื่อลูกค้า <span class="req">*</span></span><input name="customer" required maxlength="150" placeholder="ชื่อร้าน / บริษัท"></label>
+    <label><span>ยอดขาย (บาท) <span class="req">*</span></span><input name="sales" type="number" min="0" max="9999999999.99" step="0.01" required placeholder="0.00" inputmode="decimal"></label>
+    <label><span>ยอดหัก (บาท) <span class="req">*</span></span><input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required placeholder="0.00" inputmode="decimal"></label>
+    <label class="wide">หมายเหตุ<input name="note" maxlength="300" placeholder="ไม่บังคับ เช่น เหตุผลที่หัก"></label>
+  </div>
+  <div class="dc-form-foot">
+    <span id="dcPreview"></span>
+    <button type="reset" class="dc-btn" id="dcReset">ล้างฟอร์ม</button>
+    <button class="dc-btn primary" id="dcSave">＋ เพิ่มรายการ</button>
+  </div>
+</fieldset>
+</form>
+
+<div class="dc-card">
+  <div class="dc-card-head"><h2><span class="dc-step">3</span>รายการที่หักแล้ว</h2><span id="dcCount" class="muted"></span></div>
+  <div id="dcRows"></div>
+  <details><summary>ประวัติการแก้ไข</summary><div id="dcLog"></div></details>
+</div>
+</div>
+</fieldset>
 </section>
 <script>
 const dc=id=>document.getElementById('dc'+id);
@@ -5081,54 +5161,133 @@ function dcText(e){
     e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales),'หัก '+dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
 }
 function dcSelected(){return dcData?.records.find(r=>r.key===dc('Person').value)}
+function dcStatus(text,kind=''){dc('Status').textContent=text;dc('Status').className=kind}
+function dcFillPeople(){
+  const select=dc('Person'),cur=select.value,q=dc('Find').value.trim().toLowerCase();
+  const records=dcData?.records||[];
+  const shown=records.filter(r=>r.key===cur||[r.code,r.name,r.branch].join(' ').toLowerCase().includes(q));
+  select.replaceChildren(new Option(records.length?(q&&!shown.length?'— ไม่พบพนักงานที่ค้นหา —':'— เลือกพนักงาน —'):'— ไม่มีข้อมูลในงวดนี้ —',''),
+    ...shown.map(r=>new Option([r.code,r.name,r.branch].filter(Boolean).join(' · ')+(r.amount?'  (หักแล้ว '+dcMoney(r.amount)+')':''),r.key)));
+  select.value=shown.some(r=>r.key===cur)?cur:'';
+}
 function dcRender(){
   dc('Form').reset();
   const r=dcSelected();
   dc('Rows').replaceChildren();
   dc('Log').replaceChildren();
   dc('Edit').disabled=!r||r.locked;
-  dc('Totals').innerHTML=r?[['ยอดคอมสรุป',r.gross],['ก่อนหักลูกค้า',r.net+r.amount],['หักคอมลูกค้า',r.amount],['ยอดที่ต้องได้',r.net]].map(([title,n])=>'<span>'+title+'<b>'+dcMoney(n)+'</b></span>').join('')+(r.locked?'ล็อกแล้ว':''):'ไม่มีข้อมูล';
-  if(!r)return;
+  dc('Work').hidden=!r;
+  dc('Locked').hidden=!r?.locked;
+  if(!r){
+    dc('Totals').innerHTML='<div class="dc-empty">'+(dcData?'เลือกพนักงานเพื่อดูยอดคอมและเพิ่มรายการหัก':'ยังไม่มีข้อมูล กด โหลดใหม่')+'</div>';
+    return;
+  }
+  dc('Totals').innerHTML='<div class="dc-totals">'+[['ยอดคอมสรุป',r.gross,''],['ก่อนหักลูกค้า',r.net+r.amount,''],['หักคอมลูกค้า',r.amount,'minus'],['ยอดที่ต้องได้',r.net,'net']]
+    .map(([title,n,cls])=>'<div class="dc-tile '+cls+'"><span>'+title+'</span><b>'+(cls==='minus'&&n?'−':'')+dcMoney(n)+'</b></div>').join('')+'</div>';
+  dc('Count').textContent=r.items.length?r.items.length+' รายการ · รวม '+dcMoney(r.amount)+' บาท':'';
+  if(!r.items.length){
+    const none=document.createElement('div');
+    none.className='dc-none';
+    none.textContent='ยังไม่มีรายการหักของพนักงานคนนี้ในงวดนี้';
+    dc('Rows').append(none);
+  }
   for(const e of r.items){
     const line=document.createElement('div');
-    line.className='dc-line dc-entry';
-    const label=document.createElement('span');
-    label.style.flex='1';
-    label.textContent=dcText(e);
-    line.append(label);
+    line.className='dc-item';
+    const main=document.createElement('div');
+    main.className='dc-item-main';
+    const title=document.createElement('strong');
+    title.textContent=[e.customerCode,e.customer].filter(Boolean).join(' · ')||'ไม่ระบุลูกค้า';
+    const sub=document.createElement('small');
+    sub.textContent=[e.bill&&'บิล '+e.bill,e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales)+' บาท',e.note].filter(Boolean).join(' · ')||'—';
+    main.append(title,sub);
+    const amount=document.createElement('span');
+    amount.className='dc-item-amount';
+    amount.textContent='−'+dcMoney(e.amount);
+    line.append(main,amount);
     if(!r.locked){
-      for(const title of ['แก้ไข','ลบ']){
+      const actions=document.createElement('div');
+      actions.className='dc-item-actions';
+      for(const label of ['แก้ไข','ลบ']){
         const b=document.createElement('button');
-        b.textContent=title;
+        b.type='button';
+        b.className='dc-btn small'+(label==='ลบ'?' danger':'');
+        b.textContent=label;
         b.onclick=()=>{
-          if(title==='ลบ')return dcRequest('delete',e.id);
+          if(label==='ลบ')return dcRequest('delete',e.id);
+          dc('Form').reset();
           dcItem=e;
           for(const k of ['customerCode','customer','sales','amount','note'])dc('Form').elements[k].value=e[k]??'';
           dc('Save').textContent='บันทึกการแก้ไข';
+          dc('FormTitle').textContent='แก้ไขรายการ · '+title.textContent;
+          dc('Reset').textContent='ยกเลิกการแก้ไข';
+          dc('Rows').querySelectorAll('.editing').forEach(x=>x.classList.remove('editing'));
+          line.classList.add('editing');
           dcPreview();
+          dc('Form').scrollIntoView({block:'nearest',behavior:'smooth'});
+          dc('Form').elements.amount.focus({preventScroll:true});
         };
-        line.append(b);
+        actions.append(b);
       }
+      line.append(actions);
     }
     dc('Rows').append(line);
   }
   for(const e of [...r.events].reverse()){
     const line=document.createElement('div');
-    line.className='dc-entry';
+    line.className='dc-log';
     line.textContent=[new Date(e.at).toLocaleString('th-TH'),e.actor,e.deleted?'ลบ':'บันทึก',dcText(e)].join(' · ');
     dc('Log').append(line);
   }
+  if(!r.events.length){
+    const none=document.createElement('div');
+    none.className='dc-log';
+    none.textContent='ยังไม่มีประวัติ';
+    dc('Log').append(none);
+  }
 }
 function dcPreview(){
-  const r=dcSelected();
-  const n=Number(dc('Form').elements.amount.value);
-  dc('Preview').textContent=r&&n?'คงเหลือหลังบันทึก '+dcMoney(r.net+(dcItem?.amount||0)-n)+' บาท':'';
+  const r=dcSelected(),n=Number(dc('Form').elements.amount.value),p=dc('Preview');
+  if(!r||!n){p.textContent='';p.className='';return;}
+  const left=r.net+(dcItem?.amount||0)-n;
+  p.className=left<0?'warn':'';
+  p.innerHTML='ยอดที่ต้องได้หลังบันทึก <b>'+dcMoney(left)+'</b> บาท'+(left<0?' (ติดลบ)':'');
 }
-dc('Form').onreset=()=>{dcItem=null;dc('Save').textContent='เพิ่มรายการ';dc('Preview').textContent=''};
+dc('Form').onreset=()=>{
+  dcItem=null;dc('Save').textContent='＋ เพิ่มรายการ';dc('FormTitle').textContent='เพิ่มรายการหักคอมลูกค้า';
+  dc('Reset').textContent='ล้างฟอร์ม';dc('Preview').textContent='';dc('Preview').className='';
+  dc('Rows').querySelectorAll('.editing').forEach(x=>x.classList.remove('editing'));
+};
 dc('Form').oninput=dcPreview;
 dc('Form').onsubmit=e=>{e.preventDefault();dcRequest('save',dcItem?.id)};
-dc('Person').onchange=dcRender;
+dc('Person').onchange=()=>{dcStatus('');dcRender()};
+dc('Find').oninput=()=>{const before=dc('Person').value;dcFillPeople();if(dc('Person').value!==before)dcRender()};
 dc('Period').onchange=()=>dcRequest('list');
+function dcShowReview(result,period){
+  const box=dc('Review');
+  box.replaceChildren();
+  const head=document.createElement('div');
+  head.className='dc-card-head';
+  const h=document.createElement('h2');
+  h.textContent='ผลตรวจยอดงวด '+period+' · คำนวณ '+result.count+' แถว · เปลี่ยนแปลง '+result.changes.length+' แถว';
+  const close=document.createElement('button');
+  close.type='button';close.className='dc-btn small';close.textContent='ปิด';
+  close.onclick=()=>{box.hidden=true};
+  head.append(h,close);
+  box.append(head);
+  if(!result.changes.length){
+    const none=document.createElement('div');
+    none.className='dc-none';none.textContent='ยอดตรงกับ Commission_History ไม่มีอะไรต้องเปลี่ยน';
+    box.append(none);
+  }
+  for(const change of result.changes){
+    const line=document.createElement('div');
+    line.className='dc-log';
+    line.textContent=[change.code,change.name,change.branch,change.before==null?'เพิ่มใหม่':dcMoney(change.before),'→',change.after==null?'นำออก':dcMoney(change.after)].join(' ');
+    box.append(line);
+  }
+  box.hidden=false;
+}
 async function dcRequest(op,id){
   if(dcBusy)return;
   const period=dc('Period').value,r=dcSelected(),token=commissionSessionToken;
@@ -5138,32 +5297,31 @@ async function dcRequest(op,id){
   if(op==='delete'&&!confirm('ลบรายการหักนี้และคืนยอดให้พนักงาน?'))return;
   dcBusy=true;
   dc('Controls').disabled=true;
-  dc('Status').textContent='กำลังดำเนินการ…';
-  dcData=null;
-  dcRender();
-  dc('Person').replaceChildren();
+  dcStatus('กำลังดำเนินการ…');
+  if(op!=='preview'){
+    dc('Review').hidden=true;
+    dcData=null;
+    if(op==='list'&&cmd.key===undefined)dc('Find').value='';
+    dcFillPeople();
+    dcRender();
+  }
   try{
     if(!period)throw Error('เลือกงวดคิดคอม');
     let result=await window.historyCommand(cmd);
     if(op==='run')result=await window.historyCommand({op:'list',period});
     if(token!==commissionSessionToken||requestedTab!=='deduct')return;
     if(op==='preview'){
-      dc('Totals').textContent='คำนวณ '+result.count+' แถว · เปลี่ยนแปลง '+result.changes.length+' แถว';
-      for(const change of result.changes){
-        const line=document.createElement('div');
-        line.className='dc-entry';
-        line.textContent=[change.code,change.name,change.branch,change.before==null?'เพิ่มใหม่':dcMoney(change.before),'→',change.after==null?'นำออก':dcMoney(change.after)].join(' ');
-        dc('Rows').append(line);
-      }
-      dc('Status').textContent='ตรวจยอดเท่านั้น ยังไม่เขียน Commission_History';
+      dcShowReview(result,period);
+      dcStatus('ตรวจยอดเท่านั้น ยังไม่เขียน Commission_History');
       return;
     }
     dcData=result;
-    for(const row of result.records)dc('Person').add(new Option([row.code,row.name,row.branch].join(' · '),row.key));
-    if(dcSelected()&&result.records.some(x=>x.key===cmd.key))dc('Person').value=cmd.key;
+    dcFillPeople();
+    if(cmd.key&&result.records.some(x=>x.key===cmd.key))dc('Person').value=cmd.key;
     dcRender();
-    dc('Status').textContent=op==='list'?'':'บันทึกใน Commission_History แล้ว หน้า Summary จะเปลี่ยนหลังซิงก์และโหลดใหม่';
-  }catch(e){dc('Status').textContent=e.message+' กรุณาโหลดใหม่เพื่อตรวจสอบผล'}
+    const done={save:'บันทึกรายการหักแล้ว',delete:'ลบรายการหักแล้ว',run:'คำนวณ History ทั้งงวดแล้ว'}[op];
+    dcStatus(done?done+' · หน้า Summary จะเปลี่ยนหลังซิงก์และโหลดใหม่':'',done?'ok':'');
+  }catch(e){dcStatus(e.message+' กรุณาโหลดใหม่เพื่อตรวจสอบผล','err')}
   finally{dcBusy=false;dc('Controls').disabled=false}
 }
 </script>
