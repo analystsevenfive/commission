@@ -149,11 +149,29 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   await call('delete',{key,id:'1',version:2});
   assert.equal(get('0126052')[19],380);
   assert.doesNotMatch(get('0126052')[20],/หักคอมลูกค้า/);
+  // History: a current line cannot be removed; old lines can, one at a time or all at once.
+  await call('save',{...cmd,version:3});
+  assert.equal(JSON.parse(get('0126052')[23]).at(-1).id,'2');
+  await assert.rejects(call('purge',{key,index:3,version:4}),/ปัจจุบัน/);
+  await call('purge',{key,index:0,version:4});
+  assert.equal(JSON.parse(get('0126052')[23]).length,3);
+  await call('purge',{key,all:true,version:3});
+  assert.deepEqual(JSON.parse(get('0126052')[23]).map(e=>e.id),['2']);
+  assert.equal(get('0126052')[19],365);
+  await assert.rejects(call('purge',{key,all:true,version:1}),/ไม่มีประวัติเก่า/);
+  await call('save',{...cmd,version:1,bills:[{bill:'IV0',sales:'1000'}],percent:'10'});
+  assert.deepEqual(JSON.parse(get('0126052')[23]).map(e=>e.id),['2','3']);
+  await call('delete',{key,id:'3',version:2});
+  await call('purge',{key,all:true,version:3});
+  await call('delete',{key,id:'2',version:1});
+  await call('purge',{key,all:true,version:2});
+  assert.equal(get('0126052')[23],'');
+  assert.equal(get('0126052')[17],0);
   get('0126052')[22]='2026-12-19';
   sources.sales.rows[0]['คิดค่าคอมปกติ']=100;
   await call('run');
   assert.equal(get('0126052')[19],380);
-  await assert.rejects(call('save',{...cmd,version:3}),/ล็อก/);
+  await assert.rejects(call('save',{...cmd,version:0}),/ล็อก/);
   await assert.rejects(call('run',{period:'2026-01'}),/ไม่พบงวด/);
 });
 

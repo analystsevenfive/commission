@@ -1077,6 +1077,23 @@ function CHI_change_(row,cmd,actor,now,sources) {
   if(!Number.isFinite(row[C.net]) || row[C.lock] || row[C.net]==='' || row[6]===row[11]) throw new Error('รายการนี้ถูกล็อกหรือไม่ใช่ยอดรายคน');
   const {amount,events,items}=CHI_ledger_(row);
   if(cmd.version!==events.length) throw new Error('ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่');
+  if(cmd.op==='purge'){
+    // Remove history lines only. The latest line of each active entry holds its values, so it stays.
+    const current=new Set([...items.values()].map(e=>events.lastIndexOf(e)));
+    let keep;
+    if(cmd.all===true) keep=events.filter((e,i)=>current.has(i));
+    else {
+      if(!Number.isInteger(cmd.index) || cmd.index<0 || cmd.index>=events.length) throw new Error('ไม่พบประวัติที่จะลบ');
+      if(current.has(cmd.index)) throw new Error('ประวัตินี้เป็นข้อมูลปัจจุบันของรายการหัก ลบรายการหักก่อนจึงลบประวัติได้');
+      keep=events.filter((e,i)=>i!==cmd.index);
+    }
+    if(keep.length===events.length) throw new Error('ไม่มีประวัติเก่าให้ลบ');
+    const result=row.slice();
+    result[C.log]=keep.length?JSON.stringify(keep):'';
+    result[C.updated]=now;
+    if(CHI_ledger_(result).amount!==amount) throw new Error('ลบประวัติแล้วยอดหักไม่ตรง กรุณาตรวจสอบ');
+    return result;
+  }
   const prior=items.get(cmd.id);
   if(cmd.id && !prior) throw new Error('ไม่พบรายการหัก');
   let entry;
@@ -1102,7 +1119,8 @@ function CHI_change_(row,cmd,actor,now,sources) {
     if(!(cutCents>0)) throw new Error('ยอดขายที่หักต้องมากกว่า 0');
     const others=[...items.values()].filter(e=>e.id!==prior?.id);
     const {amount:deduction,alloc}=CHI_salesCut_(sources,CHI_period_(row[2]),CHI_code_(row[6]),CHI_branch_(row[8]),bills,cutCents,others);
-    entry={id:prior?prior.id:String(events.length+1),customerCode,customer,
+    // History lines can be removed, so a new id follows the largest id ever kept.
+    entry={id:prior?prior.id:String(Math.max(0,...events.map(e=>Number(e.id)||0))+1),customerCode,customer,
       bills:bills.map(b=>({bill:b.bill,sales:Number(b.sales)})),sales:cents/100,percent:Number(percentText),
       cut:cutCents/100,alloc,note,amount:deduction};
   }
@@ -1123,7 +1141,7 @@ function CHI_change_(row,cmd,actor,now,sources) {
 export async function processHistory(command,actor,exchange,scheduled=false) {
   const {op,period}=command;
   if(!scheduled && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw Error('เลือกงวดคิดคอม');
-  if(!['list','preview','run','save','delete'].includes(op)||!actor)throw Error('คำสั่งไม่ถูกต้อง');
+  if(!['list','preview','run','save','delete','purge'].includes(op)||!actor)throw Error('คำสั่งไม่ถูกต้อง');
   // A save cuts sales from the employee's bills, so it needs the sources too.
   let read=await exchange({action:'historyRead',sources:op==='run'||op==='preview'||op==='save',preview:op==='preview'||op==='save'});
   if(!Array.isArray(read.rows)||!read.revision)throw Error('ข้อมูล History ไม่ครบ');

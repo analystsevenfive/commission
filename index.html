@@ -5082,6 +5082,10 @@ tfoot td{height:42px}
 #page-deduct .dc-item.editing{background:color-mix(in srgb,var(--blue) 6%,var(--surface));margin:0 -10px;padding:12px 10px;border-radius:10px}
 #page-deduct .dc-none{color:var(--muted);padding:6px 0}
 #page-deduct details summary{cursor:pointer;color:var(--blue);font-weight:600;margin-top:4px}
+#page-deduct .dc-log{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#page-deduct .dc-log>span{flex:1;min-width:0}
+#page-deduct .dc-log-now{font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-dark);white-space:nowrap}
+#page-deduct .dc-log-bar{display:flex;justify-content:flex-end;padding:8px 0}
 #page-deduct .dc-log{padding:8px 0;border-bottom:1px solid var(--border-light);font-size:12.5px;color:var(--text-secondary);overflow-wrap:anywhere}
 #dcStatus{margin-bottom:14px;padding:11px 14px;border-radius:12px;white-space:pre-line;font-weight:600;background:color-mix(in srgb,var(--blue) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--blue) 25%,var(--border));color:var(--text)}
 #dcStatus.ok{background:var(--success-bg,#ecfdf5);border-color:var(--success-edge,#a7f3d0);color:var(--success-ink,#065f46)}
@@ -5358,12 +5362,36 @@ function dcRender(){
     }
     dc('Rows').append(line);
   }
-  for(const e of [...r.events].reverse()){
+  // The latest line of an active entry holds its values; only older lines can be removed.
+  const latest=new Map();
+  r.events.forEach((e,i)=>latest.set(e.id,i));
+  const current=new Set(r.items.map(e=>latest.get(e.id)));
+  const old=r.events.length-current.size;
+  if(old&&!r.locked){
+    const bar=document.createElement('div');
+    bar.className='dc-log-bar';
+    const all=document.createElement('button');
+    all.type='button';all.className='dc-btn small danger';all.textContent='ล้างประวัติเก่าทั้งหมด ('+old+')';
+    all.onclick=()=>dcRequest('purge',undefined,{all:true});
+    bar.append(all);
+    dc('Log').append(bar);
+  }
+  r.events.map((e,i)=>[e,i]).reverse().forEach(([e,i])=>{
     const line=document.createElement('div');
     line.className='dc-log';
-    line.textContent=[new Date(e.at).toLocaleString('th-TH'),e.actor,e.deleted?'ลบ':'บันทึก',dcText(e)].join(' · ');
+    const text=document.createElement('span');
+    text.textContent=[new Date(e.at).toLocaleString('th-TH'),e.actor,e.deleted?'ลบ':'บันทึก',dcText(e)].join(' · ');
+    line.append(text);
+    if(current.has(i)){
+      const tag=document.createElement('em');tag.className='dc-log-now';tag.textContent='ปัจจุบัน';line.append(tag);
+    }else if(!r.locked){
+      const b=document.createElement('button');
+      b.type='button';b.className='dc-btn small danger';b.textContent='ลบ';b.title='ลบประวัตินี้';
+      b.onclick=()=>dcRequest('purge',undefined,{index:i});
+      line.append(b);
+    }
     dc('Log').append(line);
-  }
+  });
   if(!r.events.length){
     const none=document.createElement('div');
     none.className='dc-log';
@@ -5424,10 +5452,10 @@ function dcShowReview(result,period){
   }
   box.hidden=false;
 }
-async function dcRequest(op,id){
+async function dcRequest(op,id,extra={}){
   if(dcBusy)return;
   const period=dc('Period').value,r=dcSelected(),token=commissionSessionToken;
-  const cmd={op,period,key:r?.key,id,version:r?.events.length};
+  const cmd={op,period,key:r?.key,id,version:r?.events.length,...extra};
   if(op==='save'){
     const problem=dcCheckForm();
     if(problem){dcStatus(problem[1],'err');problem[0]?.focus();return;}
@@ -5436,9 +5464,10 @@ async function dcRequest(op,id){
   }
   if(op==='run'&&!confirm('คำนวณและเขียน Commission_History งวด '+period+' ใหม่ทั้งงวด? แถวที่ไม่ล็อกและไม่มีผลใหม่จะถูกนำออก'))return;
   if(op==='delete'&&!confirm('ลบรายการหักนี้และคืนยอดให้พนักงาน?'))return;
+  if(op==='purge'&&!confirm(extra.all?'ลบประวัติเก่าทั้งหมดของพนักงานคนนี้? ยอดหักปัจจุบันไม่เปลี่ยน':'ลบประวัติบรรทัดนี้? ยอดหักปัจจุบันไม่เปลี่ยน'))return;
   dcBusy=true;
   dc('Controls').disabled=true;
-  dcStatus({save:'กำลังหาบิลที่คิดคอมและคำนวณยอดหัก…',delete:'กำลังลบ…',run:'กำลังคำนวณ History ทั้งงวด…',preview:'กำลังตรวจยอด…'}[op]||'');
+  dcStatus({purge:'กำลังลบประวัติ…',save:'กำลังหาบิลที่คิดคอมและคำนวณยอดหัก…',delete:'กำลังลบ…',run:'กำลังคำนวณ History ทั้งงวด…',preview:'กำลังตรวจยอด…'}[op]||'');
   if(op==='list'){
     dc('Review').hidden=true;
     if(dcLoaded!==period){dcData=null;dcKey='';dcShowPerson();}
@@ -5460,7 +5489,8 @@ async function dcRequest(op,id){
     dcRender();
     if(op!=='list'){data.ss=null;data.tech=null;}
     const done={save:'บันทึกรายการหักแล้ว',delete:'ลบรายการหักแล้ว',run:'คำนวณ History ทั้งงวดแล้ว'}[op];
-    dcStatus(done?done+' · อัปเดต Commission_History และหน้า Summary แล้ว':'',done?'ok':'');
+    if(op==='purge')dcStatus('ลบประวัติแล้ว','ok');
+    else dcStatus(done?done+' · อัปเดต Commission_History และหน้า Summary แล้ว':'',done?'ok':'');
   }catch(e){
     if(token!==commissionSessionToken)return;
     const stale=/เปลี่ยน|โหลดใหม่/.test(e.message);
