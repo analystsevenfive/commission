@@ -40,15 +40,15 @@ const CHI = Object.freeze({
     'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'หักคอมลูกค้า', 'ยอดคอมสรุป',
     'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
   DEDUCT_PREFIX: 'หักคอมลูกค้า ',
-  // ยอดหัก = 5% ของยอดขายรวมทุกบิล
-  DEDUCT_PERCENT: 5,
+  // หักคอมลูกค้า: ยอดขายที่หัก = % ของยอดขายรวมของบิลที่ระบุ แล้วนำไปหักจากบิลที่คิดคอมในงวด
   DEDUCT_MAX_BILLS: 50
 });
 // A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, R is the customer deduction, S the gross.
 // Layout ids from Apps Script: 21 (A:U), 23 (A:W), 'X1' (A:X with gross before deduction), 'X' (current).
 const C=Object.freeze({inc:15,small:16,deduct:17,gross:18,net:19,remark:20,updated:21,lock:22,log:23,width:24,layout:'X'});
 
-export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leaves},archived,forcePeriods) {
+/** Lookup tables shared by a full run and by a customer deduction. */
+function CHI_context_({overdue,approvals,rates,nts,inc,hr,leaves}) {
     const ntsAmountCol=CHI_findNtsAmountColumn_(nts.header);
     const incPeriodCol='งวดจ่ายจริง';
     const meta = CHI_peopleFromHR_(hr);
@@ -67,6 +67,12 @@ export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leave
     const incPeriods=CHI_incentivePeriods_(inc,incPeriodCol);
     const incRemarks=CHI_incentiveRemarks_(inc,incPeriodCol);
     const smallMap=CHI_smallwareMap_(inc);
+    return {meta,leaveMap,overdueKeys,approved,rateMap,ntsMap,incMap,incPeriods,incRemarks,smallMap};
+}
+
+export function calculateHistory(sources,archived,forcePeriods) {
+    const {sales}=sources;
+    const {meta,leaveMap,overdueKeys,approved,rateMap,ntsMap,incMap,incPeriods,incRemarks,smallMap}=CHI_context_(sources);
     const periods = [...new Set(sales.rows.map(r=>CHI_period_(r['งวดคิดคอม'])).filter(Boolean))].sort();
     if (!periods.length) throw new Error('Report Commission ไม่มีงวดคิดคอมที่อ่านได้');
     const requestedPeriods=forcePeriods;
@@ -200,11 +206,7 @@ function CHI_calculatePeriod_(period,rows,overdue,approved,rates,nts,inc,meta,le
     const isShared=branch==='BK' && CHI.BK_SHARED.includes(rawCode);
     const personal=CHI_isPersonalSupport_(code,period);
     const isTeamSource=CHI.TRANSFER_FROM_CODES.includes(rawCode);
-    const docKey=CHI_docKey_(r.DocuNo,r['สาขา']);
-    const status=CHI_text_(approved.get(docKey)).toLowerCase();
-    const excluded=status==='not approve' ||
-      (overdue.has(docKey) && !['approved','approve'].includes(status)) ||
-      CHI_creditNoteOfRejectedBill_(r,approved);
+    const excluded=CHI_excluded_(r,overdue,approved);
     const limited=excluded?0:CHI_commissionAmount_(r['คิดค่าคอม0.5']);
     const regular=excluded?0:CHI_commissionAmount_(r['คิดค่าคอมปกติ']);
     const amount=limited+regular;
@@ -935,6 +937,13 @@ function CHI_docKey_(doc,branch){
   const keyPart=value=>CHI_text_(value).replace(/\s+/g,'').toUpperCase();
   return keyPart(doc)+'|'+keyPart(branch);
 }
+function CHI_excluded_(r,overdue,approved){
+  const docKey=CHI_docKey_(r.DocuNo,r['สาขา']);
+  const status=CHI_text_(approved.get(docKey)).toLowerCase();
+  return status==='not approve' ||
+    (overdue.has(docKey) && !['approved','approve'].includes(status)) ||
+    CHI_creditNoteOfRejectedBill_(r,approved);
+}
 function CHI_creditNoteOfRejectedBill_(row,approved){
   if (!CHI_text_(row.DocuNo).toUpperCase().startsWith('CN')) return false;
   return [row.RefDocuNo,row.lastinvno].some(ref=>CHI_text_(ref) &&
@@ -1005,12 +1014,66 @@ function CHI_deductionRemark_(remark,items) {
   const lines=CHI_text_(remark).replace(/^'/,'').split('\n').filter(l=>l && !l.startsWith(CHI.DEDUCT_PREFIX));
   for(const e of items) lines.push(CHI.DEDUCT_PREFIX+CHI_money_(e.amount)+' บาท · '+
     [e.customerCode,e.customer].filter(Boolean).join(' ')+
-    (e.bills?.length?' · บิล '+e.bills.map(b=>b.bill).join(', '):e.bill?' · บิล '+e.bill:'')+
-    (e.sales!=null && e.sales!==''?' · ยอดขาย '+CHI_money_(e.sales)+' บาท':'')+(e.note?' · '+e.note:''));
+    (e.alloc?' · หักยอดขาย '+CHI_money_(e.cut)+' บาท ('+e.percent+'% ของ '+CHI_money_(e.sales)+') · บิล '+
+      e.alloc.map(a=>a.bill+' '+CHI_money_(a.before)+' → '+CHI_money_(CHI_roundCom_(a.before-a.cut))).join(', ')
+    :(e.bills?.length?' · บิล '+e.bills.map(b=>b.bill).join(', '):e.bill?' · บิล '+e.bill:'')+
+      (e.sales!=null && e.sales!==''?' · ยอดขาย '+CHI_money_(e.sales)+' บาท':''))+(e.note?' · '+e.note:''));
   return lines.join('\n');
 }
 
-function CHI_change_(row,cmd,actor,now) {
+/**
+ * Cut the deducted sales from this employee's commission bills of the period, split
+ * across the 0.5% and normal parts of each bill, and return the commission it removes.
+ * Earlier deductions on the same bills stay applied, so each entry removes only its own share.
+ */
+function CHI_salesCut_(sources,period,code,branch,bills,cutCents,priorItems) {
+  if(!sources?.sales?.rows) throw new Error('ไม่มีข้อมูลยอดขายสำหรับคำนวณยอดหัก');
+  const ctx=CHI_context_(sources);
+  const wanted=new Set(bills.map(b=>b.bill.toUpperCase()));
+  const rowCode=r=>CHI_code_(CHI_sourceCode_(r['รหัสพนักงาน']||r.EmpId||r.empId));
+  const rowBranch=r=>{const b=CHI_branch_(r['สาขา']);return rowCode(r)==='0208008' && b==='SM' ? 'PK' : b;};
+  const billOf=r=>CHI_text_(r.DocuNo).toUpperCase();
+  const own=r=>CHI_period_(r['งวดคิดคอม'])===period && rowCode(r)===code && rowBranch(r)===branch;
+  const amountOf=r=>CHI_commissionAmount_(r['คิดค่าคอม0.5'])+CHI_commissionAmount_(r['คิดค่าคอมปกติ']);
+  // Bill totals in satang, from this employee's bills that count for commission.
+  const totals=new Map();
+  for(const r of sources.sales.rows){
+    if(!own(r) || CHI_excluded_(r,ctx.overdueKeys,ctx.approved)) continue;
+    const bill=billOf(r);
+    totals.set(bill,(totals.get(bill)||0)+Math.round(amountOf(r)*100));
+  }
+  const priorCut=new Map();
+  for(const item of priorItems) for(const a of item.alloc||[])
+    priorCut.set(a.bill.toUpperCase(),(priorCut.get(a.bill.toUpperCase())||0)+Math.round(a.cut*100));
+  const matched=[...totals].filter(([bill,c])=>wanted.has(bill) && c>0).map(([bill,c])=>({bill,total:c,left:c-(priorCut.get(bill)||0)}));
+  if(!matched.length) throw new Error('ไม่พบบิลที่ระบุในยอดคิดคอมของพนักงานนี้ในงวด '+period);
+  const room=matched.reduce((s,b)=>s+Math.max(0,b.left),0);
+  if(cutCents>room) throw new Error('ยอดขายที่หัก '+CHI_money_(cutCents/100)+' เกินยอดขายที่เหลือของบิลที่คิดคอม '+CHI_money_(room/100));
+  // Split the cut by each bill's remaining sales; the last bill takes the rounding.
+  let given=0;
+  const alloc=matched.map((b,i)=>{
+    const cut=i===matched.length-1?cutCents-given:Math.round(cutCents*Math.max(0,b.left)/room);
+    given+=cut;
+    return {bill:b.bill,before:(b.left)/100,cut:cut/100,total:b.total,prior:b.total-b.left};
+  });
+  const scaled=extra=>sources.sales.rows.map(r=>{
+    if(!own(r)) return r;
+    const a=alloc.find(x=>x.bill===billOf(r));
+    if(!a) return r;
+    const keep=1-(a.prior+(extra?Math.round(a.cut*100):0))/a.total;
+    return {...r,'คิดค่าคอม0.5':CHI_commissionAmount_(r['คิดค่าคอม0.5'])*keep,'คิดค่าคอมปกติ':CHI_commissionAmount_(r['คิดค่าคอมปกติ'])*keep};
+  });
+  const com=rows=>{
+    const out=CHI_calculatePeriod_(period,rows,ctx.overdueKeys,ctx.approved,ctx.rateMap,ctx.ntsMap,ctx.incMap,ctx.meta,ctx.leaveMap).rows;
+    const found=out.find(r=>CHI_code_(r[1])===code && CHI_branch_(r[3])===branch);
+    return found?CHI_number_(found[7]):0;
+  };
+  const amount=CHI_roundCom_(com(scaled(false))-com(scaled(true)));
+  if(!(amount>0)) throw new Error('บิลที่หักไม่มีคอมรายคนของพนักงานนี้ จึงไม่มียอดคอมให้หัก');
+  return {amount,alloc:alloc.map(({bill,before,cut})=>({bill,before,cut}))};
+}
+
+function CHI_change_(row,cmd,actor,now,sources) {
   if(!Number.isFinite(row[C.net]) || row[C.lock] || row[C.net]==='' || row[6]===row[11]) throw new Error('รายการนี้ถูกล็อกหรือไม่ใช่ยอดรายคน');
   const {amount,events,items}=CHI_ledger_(row);
   if(cmd.version!==events.length) throw new Error('ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่');
@@ -1030,12 +1093,18 @@ function CHI_change_(row,cmd,actor,now) {
     if(bills.some(b=>!b.bill || b.bill.length>40 || !/^\d{1,10}(\.\d{1,2})?$/.test(b.sales) || !(Number(b.sales)>0)))
       throw new Error('กรุณาตรวจสอบเลขที่บิลและยอดขายรายบิล');
     if(new Set(bills.map(b=>b.bill.toUpperCase())).size!==bills.length) throw new Error('เลขที่บิลซ้ำกัน');
-    // Whole satang, so the 5% is the same in the browser and on the server.
+    const percentText=CHI_text_(cmd.percent);
+    if(!/^\d{1,3}(\.\d{1,2})?$/.test(percentText) || !(Number(percentText)>0) || Number(percentText)>100)
+      throw new Error('กรุณาตรวจสอบ % ที่หัก (มากกว่า 0 และไม่เกิน 100)');
+    // Whole satang, so the browser and the server get the same sales cut.
     const cents=bills.reduce((sum,b)=>sum+Math.round(Number(b.sales)*100),0);
-    const deduction=Math.round(cents*CHI.DEDUCT_PERCENT/100)/100;
-    if(!(deduction>0)) throw new Error('ยอดหักต้องมากกว่า 0');
+    const cutCents=Math.round(cents*Math.round(Number(percentText)*100)/10000);
+    if(!(cutCents>0)) throw new Error('ยอดขายที่หักต้องมากกว่า 0');
+    const others=[...items.values()].filter(e=>e.id!==prior?.id);
+    const {amount:deduction,alloc}=CHI_salesCut_(sources,CHI_period_(row[2]),CHI_code_(row[6]),CHI_branch_(row[8]),bills,cutCents,others);
     entry={id:prior?prior.id:String(events.length+1),customerCode,customer,
-      bills:bills.map(b=>({bill:b.bill,sales:Number(b.sales)})),sales:cents/100,percent:CHI.DEDUCT_PERCENT,note,amount:deduction};
+      bills:bills.map(b=>({bill:b.bill,sales:Number(b.sales)})),sales:cents/100,percent:Number(percentText),
+      cut:cutCents/100,alloc,note,amount:deduction};
   }
   const next=CHI_roundCom_(amount-(prior?prior.amount:0)+(entry.deleted?0:entry.amount));
   const net=CHI_net_(CHI_roundCom_(row[C.net]+amount),next);
@@ -1055,7 +1124,8 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
   const {op,period}=command;
   if(!scheduled && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw Error('เลือกงวดคิดคอม');
   if(!['list','preview','run','save','delete'].includes(op)||!actor)throw Error('คำสั่งไม่ถูกต้อง');
-  let read=await exchange({action:'historyRead',sources:op==='run'||op==='preview',preview:op==='preview'});
+  // A save cuts sales from the employee's bills, so it needs the sources too.
+  let read=await exchange({action:'historyRead',sources:op==='run'||op==='preview'||op==='save',preview:op==='preview'||op==='save'});
   if(!Array.isArray(read.rows)||!read.revision)throw Error('ข้อมูล History ไม่ครบ');
   if(read.layout && read.layout!==C.layout && op!=='run' && op!=='preview'){
     // One-time move to A:X before any edit; a full run converts while it writes.
@@ -1097,7 +1167,7 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
     let row=original;
     if(op!=='list'&&key===command.key){
       if(patch)throw Error('พบพนักงานซ้ำในงวดและสาขาเดียวกัน');
-      row=CHI_change_(original,command,actor,new Date());
+      row=CHI_change_(original,command,actor,new Date(),sources);
       patch={index,key,period,cells:row.slice(C.deduct,C.width)};
       // The browser patches its loaded copy of the sheet, so Summary shows the change at once.
       updated={period,code:String(row[6]),branch:String(row[8]),deduct:row[C.deduct],net:row[C.net],remark:row[C.remark]};

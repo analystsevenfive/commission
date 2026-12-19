@@ -5106,6 +5106,9 @@ tfoot td{height:42px}
 #page-deduct .dc-bill-no{text-align:center;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 #page-deduct .dc-bill .dc-btn{min-height:38px;padding:0;width:38px;font-size:16px}
 #page-deduct .dc-add{justify-self:start;margin-left:36px}
+#page-deduct .dc-tile .req{display:inline}
+#page-deduct .dc-pct input{margin-top:3px;min-height:34px;font-size:18px;font-weight:700;text-align:right;padding:4px 10px}
+#page-deduct .dc-note{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-secondary)}
 #page-deduct .dc-calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(max-width:760px){#page-deduct .dc-calc{grid-template-columns:minmax(0,1fr)}#page-deduct .dc-add{margin-left:0}}
 </style>
@@ -5145,9 +5148,10 @@ tfoot td{height:42px}
     </div>
     <div class="dc-calc wide">
       <div class="dc-tile"><span>ยอดขายรวม</span><b id="dcSales">0.00</b></div>
-      <div class="dc-tile minus"><span>ยอดหัก (5% ของยอดขายรวม)</span><b id="dcAmount">0.00</b></div>
-      <div class="dc-tile net"><span>ยอดที่ต้องได้หลังบันทึก</span><b id="dcAfter">—</b></div>
+      <label class="dc-tile dc-pct"><span>% ที่หักจากยอดขายรวม <span class="req">*</span></span><input name="percent" type="number" min="0.01" max="100" step="0.01" value="5" inputmode="decimal" aria-label="% ที่หัก"></label>
+      <div class="dc-tile minus"><span>ยอดขายที่หัก</span><b id="dcAmount">0.00</b></div>
     </div>
+    <p class="dc-note">เมื่อบันทึก ระบบจะนำยอดขายที่หักไปหักออกจากบิลในรายการนี้ที่คิดคอมของพนักงานในงวดนี้ (แบ่งตามสัดส่วนยอดคอม 0.5% และยอดคอมปกติของบิล) แล้วคำนวณยอดคอมที่ลดลงลงคอลัมน์ หักคอมลูกค้า</p>
     <label class="wide">หมายเหตุ<input name="note" maxlength="300" placeholder="ไม่บังคับ เช่น เหตุผลที่หัก"></label>
   </div>
   <div class="dc-form-foot">
@@ -5169,7 +5173,7 @@ tfoot td{height:42px}
 <script>
 const dc=id=>document.getElementById('dc'+id);
 const dcMoney=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const DC_PERCENT=5,DC_MAX_BILLS=50;
+const DC_MAX_BILLS=50;
 let dcData=null,dcLoaded='',dcKey='',dcItem=null,dcBusy=false,dcActive=-1;
 document.querySelector('#app .content').append(document.getElementById('page-deduct'));
 // Data stays loaded per period: coming back to the tab shows it at once.
@@ -5183,10 +5187,15 @@ function dcBillsText(e){
   if(e.bills?.length)return 'บิล '+e.bills.map(b=>b.bill+' ('+dcMoney(b.sales)+')').join(', ');
   return e.bill?'บิล '+e.bill:'';
 }
+function dcCutText(e){
+  if(!e.alloc)return '';
+  return 'หักยอดขาย '+e.percent+'% = '+dcMoney(e.cut)+' จากบิล '+e.alloc.map(a=>a.bill+' '+dcMoney(a.before)+' → '+dcMoney(a.before-a.cut)).join(', ');
+}
 function dcText(e){
   return [[e.customerCode,e.customer].filter(Boolean).join(' '),dcBillsText(e),
-    e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales),'หัก '+dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
+    e.sales!=null&&e.sales!==''&&'ยอดขายรวม '+dcMoney(e.sales),dcCutText(e),'คอมลด '+dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
 }
+function dcPercent(){const p=String(dc('Form').elements.percent.value).trim();return /^\d{1,3}(\.\d{1,2})?$/.test(p)&&Number(p)>0&&Number(p)<=100?Number(p):0}
 function dcSelected(){return dcData?.records.find(r=>r.key===dcKey)}
 function dcStatus(text,kind=''){dc('Status').textContent=text;dc('Status').className=kind}
 const dcLabel=r=>[r.code,r.name,r.branch].filter(Boolean).join(' · ');
@@ -5273,14 +5282,9 @@ function dcBillsChanged(){
   dcPreview();
 }
 function dcPreview(){
-  const r=dcSelected(),cents=dcCents(dcBills()),amount=Math.round(cents*DC_PERCENT/100)/100;
+  const cents=dcCents(dcBills()),cut=Math.round(cents*Math.round(dcPercent()*100)/10000)/100;
   dc('Sales').textContent=dcMoney(cents/100);
-  dc('Amount').textContent=(amount?'−':'')+dcMoney(amount);
-  const p=dc('Preview');p.textContent='';p.className='';
-  if(!r){dc('After').textContent='—';return;}
-  const left=Math.round((r.net+(dcItem?.amount||0)-amount)*100)/100;
-  dc('After').textContent=dcMoney(left);
-  if(left<0){p.className='warn';p.innerHTML='ยอดหักเกินยอดที่ต้องได้ <b>'+dcMoney(-left)+'</b> บาท';}
+  dc('Amount').textContent=(cut?'−':'')+dcMoney(cut);
 }
 
 function dcRender(){
@@ -5317,9 +5321,10 @@ function dcRender(){
     const sub=document.createElement('small');
     sub.textContent=[dcBillsText(e),e.sales!=null&&e.sales!==''&&'ยอดขายรวม '+dcMoney(e.sales)+' บาท',e.note].filter(Boolean).join(' · ')||'—';
     main.append(title,sub);
+    if(e.alloc){const cut=document.createElement('small');cut.textContent=dcCutText(e);main.append(cut);}
     const amount=document.createElement('span');
     amount.className='dc-item-amount';
-    amount.textContent='−'+dcMoney(e.amount);
+    amount.textContent='คอมลด −'+dcMoney(e.amount);
     line.append(main,amount);
     if(!r.locked){
       const actions=document.createElement('div');
@@ -5334,6 +5339,7 @@ function dcRender(){
           dc('Form').reset();
           dcItem=e;
           for(const k of ['customerCode','customer','note'])dc('Form').elements[k].value=e[k]??'';
+          dc('Form').elements.percent.value=e.percent??5;
           dc('Bills').replaceChildren();
           const bills=e.bills?.length?e.bills:[{bill:e.bill||'',sales:e.sales??''}];
           bills.forEach(b=>dcAddBill(b.bill,b.sales===''?'':Number(b.sales).toFixed(2)));
@@ -5372,7 +5378,7 @@ dc('Form').onreset=()=>{
   dc('Bills').replaceChildren();dcAddBill();
 };
 dc('AddBill').onclick=()=>dcAddBill('','',true);
-dc('Form').oninput=e=>{if(dc('Bills').contains(e.target))dcBillsChanged()};
+dc('Form').oninput=e=>{if(dc('Bills').contains(e.target))dcBillsChanged();else if(e.target.name==='percent')dcPreview()};
 dc('Form').onsubmit=e=>{e.preventDefault();dcRequest('save',dcItem?.id)};
 dc('Period').onchange=()=>dcRequest('list');
 dcAddBill();
@@ -5381,6 +5387,7 @@ function dcCheckForm(){
   if(!f.customerCode.value.trim())return [f.customerCode,'ใส่รหัสลูกค้า'];
   if(!f.customer.value.trim())return [f.customer,'ใส่ชื่อลูกค้า'];
   if(!bills.length)return [dc('Bills').querySelector('[name=bill]'),'ใส่เลขที่บิลและยอดขายอย่างน้อย 1 บิล'];
+  if(!dcPercent())return [f.percent,'ใส่ % ที่หัก มากกว่า 0 ไม่เกิน 100 และทศนิยมไม่เกิน 2 ตำแหน่ง'];
   const rows=[...dc('Bills').children];
   for(const row of rows){
     const bill=row.querySelector('[name=bill]'),sales=row.querySelector('[name=sales]');
@@ -5425,13 +5432,13 @@ async function dcRequest(op,id){
     const problem=dcCheckForm();
     if(problem){dcStatus(problem[1],'err');problem[0]?.focus();return;}
     const f=dc('Form').elements;
-    Object.assign(cmd,{customerCode:f.customerCode.value.trim(),customer:f.customer.value.trim(),note:f.note.value.trim(),bills:dcBills()});
+    Object.assign(cmd,{customerCode:f.customerCode.value.trim(),customer:f.customer.value.trim(),note:f.note.value.trim(),bills:dcBills(),percent:String(dcPercent())});
   }
   if(op==='run'&&!confirm('คำนวณและเขียน Commission_History งวด '+period+' ใหม่ทั้งงวด? แถวที่ไม่ล็อกและไม่มีผลใหม่จะถูกนำออก'))return;
   if(op==='delete'&&!confirm('ลบรายการหักนี้และคืนยอดให้พนักงาน?'))return;
   dcBusy=true;
   dc('Controls').disabled=true;
-  dcStatus({save:'กำลังบันทึก…',delete:'กำลังลบ…',run:'กำลังคำนวณ History ทั้งงวด…',preview:'กำลังตรวจยอด…'}[op]||'');
+  dcStatus({save:'กำลังหาบิลที่คิดคอมและคำนวณยอดหัก…',delete:'กำลังลบ…',run:'กำลังคำนวณ History ทั้งงวด…',preview:'กำลังตรวจยอด…'}[op]||'');
   if(op==='list'){
     dc('Review').hidden=true;
     if(dcLoaded!==period){dcData=null;dcKey='';dcShowPerson();}
@@ -5469,12 +5476,12 @@ async function dcRefresh(period){
     dcBusy=true;dc('Controls').disabled=true;
     const result=await window.historyCommand({op:'list',period});
     const f=dc('Form').elements,item=dcItem;
-    const keep={customerCode:f.customerCode.value,customer:f.customer.value,note:f.note.value,bills:dcBills()};
+    const keep={customerCode:f.customerCode.value,customer:f.customer.value,note:f.note.value,percent:f.percent.value,bills:dcBills()};
     dcData=result;dcLoaded=period;
     if(!result.records.some(x=>x.key===dcKey))dcKey='';
     dcShowPerson();dcRender();
     if(!item&&dcSelected()){
-      for(const k of ['customerCode','customer','note'])f[k].value=keep[k];
+      for(const k of ['customerCode','customer','note','percent'])f[k].value=keep[k];
       if(keep.bills.length){dc('Bills').replaceChildren();keep.bills.forEach(b=>dcAddBill(b.bill,b.sales));}
     }
   }catch(e){dcStatus(e.message,'err')}

@@ -125,21 +125,27 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   assert.equal(get('0425025')[11],'Technician');
   assert.match(get('0999003')[20],/ลา/);
   const key=(await call('list')).records.find(r=>r.code==='0126052').key;
-  const cmd={key,customerCode:'C1',customer:'A',bills:[{bill:'B1',sales:'1500'},{bill:'B2',sales:'500.00'}],version:0};
+  // 5% of 100,000 = 5,000 cut from IV0 only (X9 is not a commission bill of this period); 5,000 × 0.3% = 15.
+  const cmd={key,customerCode:'C1',customer:'A',bills:[{bill:'iv0',sales:'40000'},{bill:'X9',sales:'60000'}],percent:'5',version:0};
   await assert.rejects(call('save',{...cmd,bills:[{bill:'B1',sales:''}]}),/ยอดขาย/);
   await assert.rejects(call('save',{...cmd,bills:[{bill:'B1',sales:'1'},{bill:'b1',sales:'2'}]}),/ซ้ำ/);
   await assert.rejects(call('save',{...cmd,bills:[]}),/บิล/);
+  await assert.rejects(call('save',{...cmd,percent:'0'}),/%/);
+  await assert.rejects(call('save',{...cmd,bills:[{bill:'ZZ',sales:'100'}]}),/ไม่พบบิล/);
+  await assert.rejects(call('save',{...cmd,bills:[{bill:'IV0',sales:'200000'}],percent:'100'}),/เกิน/);
   const saved=await call('save',cmd);
-  assert.deepEqual(saved.updated,{period,code:'0126052',branch:get('0126052')[8],deduct:100,net:280,remark:get('0126052')[20]});
-  assert.deepEqual(get('0126052').slice(17,20),[100,380,280]);
-  assert.match(get('0126052')[20],/^หักคอมลูกค้า 100\.00 บาท · C1 A · บิล B1, B2 · ยอดขาย 2,000\.00 บาท$/m);
+  assert.deepEqual(saved.updated,{period,code:'0126052',branch:get('0126052')[8],deduct:15,net:365,remark:get('0126052')[20]});
+  assert.deepEqual(get('0126052').slice(17,20),[15,380,365]);
+  assert.match(get('0126052')[20],/^หักคอมลูกค้า 15\.00 บาท · C1 A · หักยอดขาย 5,000\.00 บาท \(5% ของ 100,000\.00\) · บิล IV0 100,000\.00 → 95,000\.00$/m);
   await assert.rejects(call('save',cmd),/โหลดใหม่/);
   await processHistory({op:'run'},'cron',exchange,true);
-  assert.equal(get('0126052')[19],280);
+  assert.equal(get('0126052')[19],365);
   assert.equal(get('0126052')[20].match(/หักคอมลูกค้า/g).length,1);
-  await call('save',{...cmd,version:1,id:'1',bills:[{bill:'B3',sales:'200'}]});
-  assert.equal(get('0126052')[19],370);
-  assert.match(get('0126052')[20],/หักคอมลูกค้า 10\.00 บาท/);
+  // A second entry on the same bill counts only the sales left after the first one.
+  await assert.rejects(call('save',{...cmd,version:1,bills:[{bill:'IV0',sales:'95000.01'}],percent:'100'}),/เกิน/);
+  await call('save',{...cmd,version:1,id:'1',bills:[{bill:'IV0',sales:'200000'}],percent:'1'});
+  assert.equal(get('0126052')[19],374);
+  assert.match(get('0126052')[20],/หักคอมลูกค้า 6\.00 บาท · C1 A · หักยอดขาย 2,000\.00 บาท \(1% ของ 200,000\.00\) · บิล IV0 100,000\.00 → 98,000\.00/);
   await call('delete',{key,id:'1',version:2});
   assert.equal(get('0126052')[19],380);
   assert.doesNotMatch(get('0126052')[20],/หักคอมลูกค้า/);
@@ -176,7 +182,7 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   const {records}=await processHistory({op:'list',period},'actor',request);
   assert.deepEqual(Array.from(table[0]),Array.from(vm.runInContext("CHI.HEADER",bridge)));
   assert.deepEqual(table[1].slice(15,20),[50,30,0,380,380]);
-  const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',bills:[{bill:'X1',sales:'400'}]};
+  const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',bills:[{bill:'IV0',sales:'100000'}],percent:'5'};
   await assert.rejects(processHistory(save,'actor',body=>{
     if(body.action==='historyWrite')table[1][22]='locked';
     return request(body);
@@ -184,10 +190,10 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   assert.equal(table[1][19],380);
   table[1][22]='';
   await processHistory(save,'actor',request);
-  assert.equal(table[1][17],20);
+  assert.equal(table[1][17],15);
   assert.equal(table[1][18],380);
-  assert.equal(table[1][19],360);
-  assert.match(table[1][20],/หักคอมลูกค้า 20\.00 บาท · C1 A · บิล X1 · ยอดขาย 400\.00 บาท/);
+  assert.equal(table[1][19],365);
+  assert.match(table[1][20],/หักคอมลูกค้า 15\.00 บาท · C1 A · หักยอดขาย 5,000\.00 บาท \(5% ของ 100,000\.00\) · บิล IV0/);
   assert.equal(table[0].length,24);
 });
 
@@ -222,3 +228,30 @@ test('Sheets adapter moves the first A:X order (gross before deduction) to the c
   assert.deepEqual(table[1].slice(17,20),[0,380,380]);
   assert.equal(request({action:'historyRead'}).layout,'X');
 });
+
+test('Customer deduction cuts sales from the 0.5% and normal parts of a bill in proportion',async()=>{
+  let rows=[],rev=0;
+  const sources=sample();
+  // IV2: 100,000 at the 0.5% cap and 200,000 at the employee's 1.5%.
+  sources.sales.rows[2]['คิดค่าคอม0.5']=100000;
+  sources.sales.rows[2]['คิดค่าคอมปกติ']=200000;
+  sources.rates.rows[2]['com %']='1.5%';
+  const exchange=cmd=>{
+    if(cmd.action==='historyRead')return {rows:structuredClone(rows),sources,revision:String(rev)};
+    rev++;
+    if(cmd.patch)rows[cmd.patch.index].splice(17,7,...cmd.patch.cells);
+    else rows=JSON.parse(JSON.stringify(cmd.rows));
+    return {saved:true};
+  };
+  const call=(op,fields={})=>processHistory({op,period,...fields},'actor',exchange);
+  await call('run');
+  const row=()=>rows.find(r=>r[6]==='0999003');
+  const before=row()[19];
+  const key=(await call('list')).records.find(r=>r.code==='0999003').key;
+  // 10% of 300,000 = 30,000 sales: 10,000 × 0.5% + 20,000 × 1.5% = 350.
+  const result=await call('save',{key,version:0,customerCode:'C2',customer:'B',bills:[{bill:'IV2',sales:'300000'}],percent:'10'});
+  assert.equal(row()[17],350);
+  assert.equal(row()[19],CHI_round(before-350));
+  assert.deepEqual(result.records.find(r=>r.code==='0999003').items[0].alloc,[{bill:'IV2',before:300000,cut:30000}]);
+});
+function CHI_round(n){return Math.round(n*100)/100}
