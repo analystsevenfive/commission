@@ -273,3 +273,36 @@ test('Customer deduction cuts sales from the 0.5% and normal parts of a bill in 
   assert.deepEqual(result.records.find(r=>r.code==='0999003').items[0].alloc,[{bill:'IV2',before:300000,cut:30000}]);
 });
 function CHI_round(n){return Math.round(n*100)/100}
+
+test('Commission goes to the payment receiver at the receiver rate, except company receipts and earlier periods',()=>{
+  const s=sample();
+  const add=(DocuNo,p,receiver,amount)=>s.sales.rows.push({'งวดคิดคอม':p,'รหัสพนักงาน':'0126052','ชื่อพนักงาน':'0126052','สาขา':'BK',
+    'คิดค่าคอมปกติ':amount,DocuNo,'รหัสพนักงานรับชำระ':receiver,'ชื่อพนักงานรับชำระ':'R'+receiver});
+  s.rates.rows[2]['com %']='1%';
+  add('R1',period,'0999003',10000);   // receiver 0999003 at 1% = 100
+  add('R2',period,'108004',20000);    // company receipt: stays with the seller at 0.3% = 60
+  add('R3',period,'0126052',30000);   // same person: 0.3% = 90
+  add('R4','2026-11','0999003',40000);// before 2026-12: stays with the seller
+  s.sales.rows.push({...s.sales.rows[0],'งวดคิดคอม':'2026-11',DocuNo:'IVN'});
+  const run=calculateHistory(s,[],[period]).kept;
+  const com=id=>run.find(r=>r[6]===id)[12];
+  assert.equal(com('0126052'),300+60+90);
+  assert.equal(com('0999003'),3000+100);
+  const nov=calculateHistory(s,[],['2026-11']).kept;
+  assert.equal(nov.find(r=>r[6]==='0126052')[12],300+40000*0.003);
+});
+
+test('Dashboard engine gives Report, Overdue and Detail rows to the payment receiver',()=>{
+  const code=fs.readFileSync(new URL('../../Code.gs',import.meta.url),'utf8');
+  const box=vm.createContext({console,Date,Intl,Utilities:{},Session:{}});
+  vm.runInContext(code+';this.assign=assignPaymentReceiver_;',box);
+  const H=['DocuNo','สาขา','รหัสพนักงาน','ชื่อพนักงาน','งวดคิดคอม','รหัสพนักงานรับชำระ','ชื่อพนักงานรับชำระ','คิดค่าคอม0.5','คิดค่าคอมปกติ','RefDocuNo','lastinvno'];
+  const report=[H,['A1','BK','0122042','ขาย','2026-12','0125038','รับ',0,100],['A2','BK','0122042','ขาย','2026-12','0108004','บริษัท',0,100],
+    ['A3','BK','0122042','ขาย','2026-11','0125038','รับ',0,100],['A4','BK','0122042','ขาย','2026-12','','',0,100]];
+  const detail=[['DocuNo','สาขา','รหัสพนักงาน','ชื่อพนักงาน','งวดคิดคอม','สถานะค่าคอม','CommisAmnt'],['A1','BK','0122042','ขาย','2026-12','คิดคอม',100],['A2','BK','0122042','ขาย','2026-12','คิดคอม',100]];
+  vm.runInContext('commissionCachedExcelRows_=name=>REPORT',Object.assign(box,{REPORT:report}));
+  const rows=Array.from(box.assign('Report Commission',report));
+  assert.deepEqual(rows[0].slice(-2),['รหัสพนักงานขาย','ชื่อพนักงานขาย']);
+  assert.deepEqual(rows.slice(1).map(r=>[r[2],r[3],r[11]]),[['0125038','รับ','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042']]);
+  assert.deepEqual(Array.from(box.assign('Detail Commission',detail)).slice(1).map(r=>r[2]),['0125038','0122042']);
+});
