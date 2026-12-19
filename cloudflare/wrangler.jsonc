@@ -29,7 +29,10 @@
     { "binding": "SNAPSHOTS", "id": "df69a148dd3247a0b2c93298c7e729ff" }
   ],
 
+  "triggers": { "crons": ["30 15 * * *"] },
   "vars": {
+    // Enable only after retiring the old Apps Script writer.
+    "HISTORY_CRON": "disabled",
     // Must match the Apps Script project time zone (Project Settings > Time zone).
     "TZ_NAME": "Asia/Bangkok",
     // Employee ids that may both edit and approve Overdue bills (getOverduePermissions_ in Code.gs).

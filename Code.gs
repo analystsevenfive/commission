@@ -14,8 +14,10 @@ const SPREADSHEET_APPROVE_ID = '1YHYf6zfw7URz8JNOdcjOwmiZQlJ1P_z_Hw0qeirNO1A';
 const SHEET_REPORT   = 'Report Commission';
 const SHEET_DETAIL   = 'Detail Commission';
 const SHEET_OVERDUE  = 'Overdue';
+const SHEET_NTS = 'Commission-NTS';
 const COMMISSION_EXCEL_ID = '1Jw8p6vna7U7kb9iXkCS39-VQ5U71Pos4';
 const COMMISSION_EXCEL_COLUMNS = {
+  [SHEET_NTS]: ['งวดคิดคอม', 'รหัสพนักงาน', 'ชื่อพนักงาน', 'Commission (ยอดรับชำระ)'],
   [SHEET_REPORT]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'คิดค่าคอม0.5', 'คิดค่าคอมปกติ', 'RefDocuNo', 'lastinvno'],
   [SHEET_DETAIL]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'สถานะค่าคอม', 'CommisAmnt'],
   [SHEET_OVERDUE]: ['DocuNo', 'สาขา', 'รหัสพนักงาน', 'งวดคิดคอม', 'CommisAmnt']
@@ -1671,41 +1673,14 @@ function commissionSummaryEmpId_(empId) {
   return empId;
 }
 
-// Match Commission_History.COMBINED_SALES_COMMISSION by commission period.
-// Keep original rows intact for bill, product, credit-note and approval lookups.
-const DEALER_COMBINATION_ = Object.freeze({
-  start:'2026-12', source:'0126049', recipient:'0126052', factor:0.003
-});
-
-function combinedDealerBill_(sourceId,period){
-  const rule=DEALER_COMBINATION_;
-  return (sourceId===rule.source||sourceId===rule.recipient) &&
-    /^\d{4}-(0[1-9]|1[0-2])$/.test(period) && period>=rule.start;
-}
-
-function dealerReportRows_(rows,visibleIds){
-  if(!visibleIds?.length)return filterByVisible(rows,visibleIds);
-  const allowed=new Set(visibleIds.map(normalizeEmpIdKey));
-  return rows.filter(row=>{
-    const source=getEmpIdFromRow(row);
-    if(COMMISSION_EXCLUDED_EMP_KEYS.has(normalizeEmpIdKey(source)))return false;
-    const owner=source===DEALER_COMBINATION_.source&&combinedDealerBill_(source,detailBillPeriod_(row))
-      ? DEALER_COMBINATION_.recipient : source;
-    return allowed.has(normalizeEmpIdKey(owner));
-  });
-}
-
-function combinedDealerInfo_(source,period,rates,byKey){
-  if(!combinedDealerBill_(source,period))return null;
-  const id=DEALER_COMBINATION_.recipient;
-  const payee=commissionSourceRate_(rates,id,byKey);
-  return {id,name:String(payee?.name||'').trim()||'ธนบรรณ ลาภเจริญชัย',
-    branch:String(payee?.branch||'').trim()||'BK'};
-}
-
-function combinedDealerRate_(sourceRate){
-  // Support is a source contribution only. Individual shares come from Commission_History.
-  return {...sourceRate,comFactor:DEALER_COMBINATION_.factor,comRate:0.3,orFactor:0,orRate:0};
+// Sales stay with the seller. Support payouts come directly from Commission_History.
+const PIYAMON_ID_ = '0126049';
+function dealerRate_(id, period, rate) {
+  if (period < '2026-11' || !/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(period) ||
+      (id !== PIYAMON_ID_ && id !== '0126052')) return rate;
+  const support = id === PIYAMON_ID_ && period >= '2026-12';
+  return {...rate, comFactor: support ? 0.001 : 0.003, comRate: support ? 0.1 : 0.3,
+    saleFactor: support ? 0 : 0.001, saleRate: support ? 0 : 0.1, orFactor: 0, orRate: 0};
 }
 
 function getCommissionData_(visibleIds, selection, sheets) {
@@ -1716,7 +1691,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
   const ratesByKey = new Map(Object.entries(empRates).map(([id, rate]) => [normalizeEmpIdKey(id), rate]));
   const overdueKeyMap = getOverdueKeyMap(sheets?.[SHEET_OVERDUE]);
   const deletedMap = getDeletedEmpIdMap();
-  const filtered   = dealerReportRows_(reportRows, visibleIds);
+  const filtered   = filterByVisible(reportRows, visibleIds);
 
   const agg = {};
 
@@ -1730,10 +1705,8 @@ function getCommissionData_(visibleIds, selection, sheets) {
     if (!rejectedRefDocuNo && !bases.limited && !bases.regular) return;
 
     const paidStatus = !rejectedRefDocuNo && isPaidReportRow(r, approveMap, overdueKeyMap) ? 'PAID' : 'UNPAID';
-    const dealer=combinedDealerInfo_(empId,period,empRates,ratesByKey);
-    if(dealer && (isEmpRateDeleted(dealer.id,deletedMap)||!commissionSourceRate_(empRates,empId,ratesByKey)))return;
-    const summaryEmpId = dealer ? dealer.id : commissionSummaryEmpId_(empId);
-    const summaryBranch = dealer ? dealer.branch : normalizeEmpIdKey(empId) === normalizeEmpIdKey(KANYAPHAT_EMP_ID) &&
+    const summaryEmpId = commissionSummaryEmpId_(empId);
+    const summaryBranch = normalizeEmpIdKey(empId) === normalizeEmpIdKey(KANYAPHAT_EMP_ID) &&
       ['PK', 'SM'].includes(normalizeCompany(branch)) ? 'PK' : branch;
     const aggKey = summaryEmpId + '|' + period + '|' + summaryBranch + '|' + paidStatus;
 
@@ -1742,7 +1715,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
       comFactor: 0, saleFactor: 0, orFactor: 0
     };
 
-    const rate=dealer ? combinedDealerRate_(baseRate) : baseRate;
+    const rate=dealerRate_(empId, period, baseRate);
     // Accumulate the unrounded bill commission before rounding the employee summary.
     const lineComm = commissionAtRate_(bases, rate.comFactor);
     const lineSale = commissionAtRate_(bases, rate.saleFactor);
@@ -1755,7 +1728,7 @@ function getCommissionData_(visibleIds, selection, sheets) {
       agg[aggKey] = {
         empId: summaryEmpId,
         period,
-        empName: dealer ? dealer.name : summaryEmpId === WAL_SUMMARY_EMP_ID ? WAL_SUMMARY_EMP_NAME : (r['ชื่อพนักงาน'] || ''),
+        empName: summaryEmpId === WAL_SUMMARY_EMP_ID ? WAL_SUMMARY_EMP_NAME : (r['ชื่อพนักงาน'] || ''),
         branch: summaryBranch,
         paidStatus,
         totalAmnt: 0,
@@ -1887,7 +1860,7 @@ function getReportData_(visibleIds) {
   const deletedMap = getDeletedEmpIdMap();
   // Keep each source sale under its actual salesperson. Team OR is credited
   // once to employee 0114166 through separate OR-only report rows below.
-  const filtered   = dealerReportRows_(reportRows, visibleIds);
+  const filtered   = filterByVisible(reportRows, visibleIds);
 
   const rows = [];
   const sharedIds = new Map(SP_EMP_IDS.map(id => [normalizeEmpIdKey(id), id]));
@@ -1903,9 +1876,7 @@ function getReportData_(visibleIds) {
 
     const sourceRate = commissionSourceRate_(empRates, empId, ratesByKey);
     const isShared = Boolean(sharedId && sourceRate && !isEmpRateDeleted(sharedId, deletedMap));
-    const dealer=combinedDealerInfo_(empId,detailBillPeriod_(r),empRates,ratesByKey);
-    if(dealer && (!sourceRate||isEmpRateDeleted(dealer.id,deletedMap)))return;
-    const rate = dealer ? combinedDealerRate_(sourceRate) : sourceRate || {
+    const rate = dealerRate_(empId, detailBillPeriod_(r), sourceRate) || {
       comRate: 0, saleRate: 0, orRate: 0,
       comFactor: 0, saleFactor: 0, orFactor: 0
     };
@@ -1914,10 +1885,9 @@ function getReportData_(visibleIds) {
       docuNo: String(r['DocuNo'] || '').trim(),
       docuDate: formatDate(r['DocuDate']),
       customer: r['ชื่อลูกค้า'] || '',
-      empId: dealer ? dealer.id : empId,
-      empName: dealer ? dealer.name : r['ชื่อพนักงาน'] || '',
-      branch: dealer ? dealer.branch : branch,
-      ...(dealer ? {sourceEmpId:empId,sourceEmpName:r['ชื่อพนักงาน']||'',sourceBranch:branch} : {}),
+      empId: empId,
+      empName: r['ชื่อพนักงาน'] || '',
+      branch: branch,
       isShopeeLazada: isShared,
       period: detailBillPeriod_(r),
       amnt: round2(bases.total),
@@ -2163,7 +2133,7 @@ function getDetailData_(visibleIds, target, sheets, approveMap = getApproveMap_(
   const readRows = sheetName => {
     if (sheets) return sheets[sheetName] || [];
     const raw=sheetToObjects(getSheet(sheetName));
-    const rows=target ? filterByVisible(raw,visibleIds) : dealerReportRows_(raw,visibleIds);
+    const rows=filterByVisible(raw,visibleIds);
     return target ? rows.filter(row => detailBillKey_(
       getValueByKeys(row, ['DocuNo', 'DocNo', 'เลขที่เอกสาร'], ''),
       getValueByKeys(row, ['สาขา', 'Branch', 'BrchCode'], '')) === target.key) : rows;
@@ -2370,6 +2340,44 @@ function getDeliveryDates() {
   }
 }
 
+function getIncomeHistory(sessionToken) {
+  var session = getCommissionSession_(sessionToken);
+  var all = ['admin', 'approver'].includes(session.loginType);
+  var allowed = new Set((session.visibleIds || []).map(normalizeEmpIdKey));
+  if (!all && (!allowed.size || session.loginType === 'account')) throw new Error('ไม่มีสิทธิ์ดูสรุปรายได้');
+  var history = readCommissionHistory_(['งวดคิดคอม', 'รหัสพนักงาน', 'ตำแหน่ง']);
+  var idx = history.idx;
+  var positions = {};
+  const deductions = [];
+  const deductionCol = history.values[0].findIndex(v=>String(v).trim()==='หักคอมลูกค้า');
+  history.values.slice(1).forEach(function (line) {
+    var period = String(line[idx['งวดคิดคอม']] || '').trim();
+    var raw = String(line[idx['รหัสพนักงาน']] || '').trim();
+    var position = String(line[idx['ตำแหน่ง']] || '').trim();
+    if (!period || !raw) return;
+    if (!all && !allowed.has(normalizeEmpIdKey(raw))) return;
+    var id = /^\d+$/.test(raw) ? raw.padStart(7, '0') : raw;
+    var key = period + '|' + id;
+    if (!positions[key]) positions[key] = position;
+    const amount = deductionCol<0 ? 0 : commissionAmount_(line[deductionCol]);
+    if (amount>0) deductions.push({period,empCode:id,amount});
+  });
+  const myAccount = [];
+  for (const row of sheetToObjects(getSheet(SHEET_NTS))) {
+    const empCode = String(row['รหัสพนักงาน'] || '').trim();
+    if (!empCode || (!all && !allowed.has(normalizeEmpIdKey(empCode)))) continue;
+    const period = detailBillPeriod_(row);
+    const amount = commissionAmount_(row['Commission (ยอดรับชำระ)']);
+    if (period && amount) myAccount.push({empCode, empName: row['ชื่อพนักงาน'], period, amount});
+  }
+  var approver = session.loginType === 'approver';
+  return {
+    ss: approver ? getSaleSupportSummaryData(sessionToken) : null,
+    tech: approver ? getTechnicianSummaryData(sessionToken) : null,
+    myAccount, positions, deductions
+  };
+}
+
 // ─── Sale Support Summary ────────────────────────────────────
 function getSaleSupportSummaryData(sessionToken) {
   if (getCommissionSession_(sessionToken).loginType !== 'approver')
@@ -2400,7 +2408,7 @@ function getSaleSupportSummaryData(sessionToken) {
         remark: needsRefresh ? 'รอคำนวณกองกลางใหม่ใน Commission_History' : remark,
         sources: needsRefresh ? [] : sources});
     } else {
-      employees.push({...group, empCode, empName, grossAmount, payableAmount});
+      employees.push({...group, empCode, empName, grossAmount, payableAmount, deduction:commissionAmount_(get('หักคอมลูกค้า'))});
     }
   }
   // ยอดกองกลางและยอดรายคนต้องมาจากการคำนวณชุดเดียวกัน
@@ -2433,6 +2441,7 @@ function readCommissionHistory_(required) {
   const idx = Object.fromEntries(required.map(name => [name, headers.indexOf(name)]));
   const missing = required.filter(name => idx[name] < 0);
   if (missing.length) throw new Error('Commission_History ขาดคอลัมน์: ' + missing.join(', '));
+  idx['หักคอมลูกค้า']=headers.indexOf('หักคอมลูกค้า');
   return {values, idx};
 }
 
@@ -2463,6 +2472,7 @@ function getTechnicianSummaryData(sessionToken) {
       group: technicianPositionGroup_(position),
       leave: technicianLeaveFromRemark_(remark),
       grossAmount: parseSaleSupportAmount_(get('ยอดคอมสรุป')),
+      deduction:commissionAmount_(get('หักคอมลูกค้า')),
       payableAmount: parseSaleSupportAmount_(get('ยอดที่ต้องได้')),
       remark
     });
@@ -2523,8 +2533,7 @@ function getTechnicianSourceData(sessionToken, periods) {
 function technicianPositionGroup_(position) {
   const name = position.replace(/[\s.．]+/g, '');
   if (name === 'ผู้จัดการแผนกธุรการช่าง' || name === 'ผู้ช่วยผู้จัดการแผนกบริการหลังการขาย') return 'manager';
-  if (/^เจ้าหน้าที[่]?ธุรการช่าง/.test(name) && name.includes('เบิก') && name.includes('คืนอะไหล่')) return 'staff';
-  return 'other';
+  return 'staff';
 }
 
 function technicianLeaveFromRemark_(remark) {

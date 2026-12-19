@@ -80,6 +80,7 @@ function cfSourceRevision_() {
   const empRateHash = Utilities.base64Encode(Utilities.computeDigest(
     Utilities.DigestAlgorithm.MD5, JSON.stringify(empRate)));
   return [
+    SHEET_NTS,
     DriveApp.getFileById(COMMISSION_EXCEL_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(CF_INCENTIVE_EXCEL_ID).getLastUpdated().getTime(),
     DriveApp.getFileById(BILL_SPREADSHEET_ID).getLastUpdated().getTime(),
@@ -116,7 +117,7 @@ function cfPushSnapshot_(force) {
 
 function cfBuildSnapshot_() {
   const excel = {};
-  [SHEET_REPORT, SHEET_DETAIL, SHEET_OVERDUE].forEach(name => { excel[name] = commissionExcelRows_(name); });
+  [SHEET_REPORT, SHEET_DETAIL, SHEET_OVERDUE, SHEET_NTS].forEach(name => { excel[name] = commissionExcelRows_(name); });
   const incentiveBook = readDashboardWorkbook_(DriveApp.getFileById(CF_INCENTIVE_EXCEL_ID));
   const incentive = {};
   CF_INCENTIVE_SHEETS.forEach(name => { incentive[name] = commissionExcelRows_(name, Infinity, incentiveBook); });
@@ -133,7 +134,7 @@ function cfBuildSnapshot_() {
       EmpRate: getOrCreateEmpRateSheet().getDataRange().getValues(),
       Bills: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_SHEET_NAME),
       BillsArchive: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_ARCHIVE_SHEET_NAME),
-      Commission_History: historySheet ? historySheet.getDataRange().getDisplayValues() : []
+      Commission_History: historySheet ? historySheet.getDataRange().getDisplayValues().map(row=>row.slice(0,22)) : []
     }
   };
 }
@@ -300,6 +301,14 @@ function doPost(e) {
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { body = {}; }
   const secret = String(PropertiesService.getScriptProperties().getProperty('CF_SYNC_SECRET') || '');
   if (!secret || body.secret !== secret) return reply({success: false, message: 'unauthorized'});
+  if (body.action==='historyRead' || body.action==='historyWrite') {
+    try {
+      return reply({protocol:2,success:true,...CHI_exchange_(body)});
+    } catch(err) {
+      console.error(err.message);
+      return reply({protocol:2,success:false,message:err.message});
+    }
+  }
   if (body.action !== 'mirrorApprovals') return reply({success: false, message: 'unknown action'});
 
   const lock = LockService.getScriptLock();

@@ -23,6 +23,11 @@ function snapshot() {
     format: 1,
     tz: 'Asia/Bangkok',
     excel: {
+      'Commission-NTS': [
+        ['งวดคิดคอม','รหัสพนักงาน','ชื่อพนักงาน','Commission (ยอดขาย)','Commission (ยอดรับชำระ)'],
+        ['2026-10',111111,'A',99,'1,234.565'],
+        ['2026-10','0222222','B',0,42]
+      ],
       'Report Commission': [
         REPORT_HEADERS,
         ['IV001', bkk(2026, 10, 5), 'BK', '0111111', 'สมชาย', 'ลูกค้า A', '2026-10', 10000, 20000, '', '', bkk(2026, 11, 1)],
@@ -185,6 +190,12 @@ test('income history returns payouts and positions for approvers', () => {
   const history = engine.call('getIncomeHistory', [TOKEN]);
   assert.equal(history.positions['2026-10|0111111'], 'พนักงานขาย');
   assert.equal(history.positions['2026-10|0222222'], 'หัวหน้าฝ่ายขาย');
+  assert.equal(history.myAccount.length, 2);
+  assert.equal(history.myAccount[0].amount, 1234.565);
+  engine.setSession(TOKEN, {empId:'0111111', loginType:'normal', visibleIds:['0111111']});
+  const own = engine.call('getIncomeHistory', [TOKEN]).myAccount;
+  assert.equal(own.length, 1);
+  assert.equal(own[0].empCode, '111111');
   assert.ok(Array.isArray(history.ss.employees));
   assert.ok(Array.isArray(history.tech.rows));
 });
@@ -209,4 +220,65 @@ test('role checks', () => {
 test('an unknown session is refused', () => {
   const engine = ready();
   assert.throws(() => engine.call('getCommissionData', ['99999999-2222-3333-4444-555555555555', false]), /เซสชัน/);
+});
+
+test('dealer sales stay separate and Piyamon switches support pools by period', () => {
+  const data = snapshot();
+  const engine = loadEngine();
+  const periods = ['2026-11','2026-12','2027-01','2027-02'];
+  const ids = ['0126049','0126052'];
+  for (const id of ids) data.sheets.EmpRate.push([id,id,'BK',0.01,0,0,'OK']);
+  for (const period of periods) {
+    ids.forEach((id,i) => data.excel['Report Commission'].push([
+      period+id,bkk(2026,11,1),'BK',id,id,'A',period,0,10000*(i+1),'','']));
+    for (const type of ['Sale Support','Sale Support Dealer']) {
+      const dealer = type.endsWith('Dealer');
+      const amount = dealer ? (period === '2026-11' ? 30 : 20) : 100;
+      const hasShare = period !== '2026-11' && dealer === (period < '2027-02');
+      const hasStaff = !dealer || period === '2027-02';
+      const count = Number(hasShare) + Number(hasStaff);
+      data.sheets.Commission_History.push([period,type,type,'BK','','',type,amount,'','ผู้มีสิทธิ์ '+count+' คน']);
+      const share = count ? amount / count : 0;
+      if (hasStaff) data.sheets.Commission_History.push([period,dealer?'NEW':'BK1','staff','BK','','',type,share,share,'']);
+      if (hasShare) data.sheets.Commission_History.push([period,ids[0],'ปิยมน','BK','','',type,share,share,'']);
+    }
+  }
+  engine.load(data, []);
+  engine.setSession(TOKEN, {empId:'A001',loginType:'approver',visibleIds:[]});
+  const sales = engine.call('getCommissionData',[TOKEN,true]).rows;
+  const payouts = engine.call('getSaleSupportSummaryData',[TOKEN]).employees;
+  for (const period of periods) {
+    const [p,t] = ids.map(id => sales.find(r => r.period === period && r.empId === id));
+    assert.equal(t.totalAmnt,20000);
+    assert.equal(t.totalComm,60);
+    const bills = engine.call('getCommissionBreakdown',[TOKEN,ids[1],period,'BK']).sections.flatMap(section => section.rows);
+    assert.equal(bills.length,1);
+    assert.equal(bills[0].docuNo,period+ids[1]);
+    const details = engine.call('getCommissionBillDetails',[TOKEN,ids[1],period,'BK']);
+    assert.equal(details.length,1);
+    assert.equal(details[0].docuNo,period+ids[1]);
+    assert.equal(t.totalSale,20);
+    assert.equal(p.totalComm,period === '2026-11' ? 30 : 10);
+    assert.equal(p.totalSale,period === '2026-11' ? 10 : 0);
+    const share = payouts.filter(r => r.period === period && r.empCode === ids[0]);
+    assert.equal(share.length,period === '2026-11' ? 0 : 1);
+    if (share.length) assert.equal(share[0].payableAmount,period === '2027-02' ? 50 : 20);
+  }
+  assert.equal(payouts.find(r => r.empCode === 'NEW').payableAmount,20);
+});
+
+test('December Summary counts personal commission included in Dealer payout once', () => {
+  const html = fs.readFileSync(new URL('../public/index.html', import.meta.url),'utf8');
+  const build = vm.runInNewContext('(' + html.slice(html.indexOf('function incomeBuild('),html.indexOf('const incomeFilters=' )).trim() + ')',{incNum:Number});
+  const period='2026-12';
+  const rows = [['0126052',1707.20],['0126049',826.55]].map(([empId,totalComm]) =>
+    ({empId,totalComm,period,paidStatus:'PAID',totalOr:0}));
+  const payout={period,empCode:'126049',type:'Sale Support Dealer',payableAmount:1395.62,
+    remark:'ยอดส่วนตัว 0.1% 826.55 บาท + ส่วนแบ่ง Sale Support Dealer BK 569.07 บาท'};
+  const summary = () => build({rows},{step:[],small:[]},{employees:[payout]},null);
+  assert.equal(summary().find(r=>r.id==='0126052').com,1707.20);
+  assert.equal(summary().find(r=>r.id==='0126049').com,1395.62);
+  payout.remark='';
+  payout.payableAmount=569.07;
+  assert.equal(summary().find(r=>r.id==='0126049').com,1395.62);
 });

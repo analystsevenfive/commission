@@ -1,10 +1,9 @@
 // Commission Dashboard API on Cloudflare Workers.
 //
-// The free plan allows about 10 ms of CPU per request, so the Worker never parses or
-// computes over the commission data. The data snapshot (built by Apps Script) is stored
-// gzipped in KV and streamed to the browser untouched; the browser runs the calculations.
+// Payroll runs on the Worker. Interactive bill views still use the browser snapshot.
 // D1 holds only small, mutable data: users, sessions and approvals (ApproveStatus).
 
+import {runHistory} from './history.js';
 import engineSource from './generated/engine.txt';
 
 const SESSION_SECONDS = 21600;         // 6 hours, same as the Apps Script version
@@ -18,6 +17,11 @@ const ROLES = ['admin', 'approver', 'account'];
 const encoder = new TextEncoder();
 
 export default {
+  async scheduled(event,env) {
+    if(event.cron!=='30 15 * * *'||env.HISTORY_CRON!=='enabled')return;
+    const summary=await runHistory(env,{op:'run'},'cron',true);
+    console.log('Commission_History',JSON.stringify(summary));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -38,6 +42,23 @@ async function route(request, env, url, ctx) {
   if (pathname === '/api/login' && method === 'POST') return login(request, env);
   if (pathname === '/api/logout' && method === 'POST') return logout(request, env);
   if (pathname === '/api/engine' && method === 'GET') return getEngine(request, env);
+  // Older Apps Script snapshots omit Commission-NTS.
+  if (pathname === '/api/commission-nts' && method === 'GET') {
+    const session = await requireSession(request, env);
+    if (!['admin', 'approver'].includes(session.role)) return json({ rows: [] });
+    const data = await env.SNAPSHOTS.get('commission-nts-v1', 'json');
+    return data ? json(data) : fail('ยังไม่มีข้อมูล Commission-NTS', 503);
+  }
+  if (pathname === '/api/history' && method === 'POST') {
+    const session = await requireSession(request, env);
+    if (session.role !== 'approver') return fail('เฉพาะ Approver',403);
+    const command=await readJson(request,8192);
+    try {
+      return json(await runHistory(env,command,session.emp_id));
+    } catch(error) {
+      return fail(error.message,400);
+    }
+  }
   if (pathname === '/api/snapshot' && method === 'GET') return getSnapshot(request, env);
   if (pathname === '/api/approvals' && method === 'GET') return getApprovals(request, env);
   if (pathname === '/api/overdue/save' && method === 'POST') return saveOverdue(request, env, ctx);
@@ -45,6 +66,15 @@ async function route(request, env, url, ctx) {
 
   if (pathname.startsWith('/api/sync/')) {
     requireSyncSecret(request, env);
+    if (pathname==='/api/sync/history-preview' && method==='POST') {
+      const {period}=await readJson(request,512);
+      try {
+        const result=await runHistory(env,{op:'preview',period},'sync');
+        return json({success:true,count:result.count,changed:result.changes.length});
+      } catch(error) {
+        return fail(error.message,502);
+      }
+    }
     if (pathname === '/api/sync/snapshot' && method === 'PUT') return putSnapshot(request, env);
     if (pathname === '/api/sync/approvals' && method === 'GET') return listApprovalChanges(env, url);
     if (pathname === '/api/sync/approvals/import' && method === 'POST') return importApprovals(request, env);

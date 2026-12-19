@@ -92,6 +92,9 @@
         CommissionEngine.setApprovals(approvals.rows);
       } else {
         var snapshot = JSON.parse(await response.text(), reviveSnapshot);
+        var nts = snapshot.excel['Commission-NTS'] ? null : await api('/api/commission-nts', { token: token }).catch(function () { return null; });
+        if (nts) snapshot.excel['Commission-NTS'] = nts.rows;
+        window.myAccountUpdated = nts && nts.updated;
         CommissionEngine.load(snapshot, approvals.rows);
         state.dataVersion = version;
       }
@@ -237,6 +240,7 @@
     });
   }
 
+  window.historyCommand = body => api('/api/history',{method:'POST',body});
   window.google = window.google || {};
   window.google.script = { run: runner(null, null, undefined) };
 })();

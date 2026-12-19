@@ -25,36 +25,6 @@ function commissionExcelRows_(name, limit, workbook, visit) {
   return [];
 }
 
-// index.html (สรุปรายได้) calls getIncomeHistory, which is not in Code.gs. Returns the
-// Sale Support and Technician payouts (approvers only) and each employee's position
-// per period from Commission_History. If Code.gs later defines getIncomeHistory,
-// delete this one: this declaration comes last and would replace it.
-function getIncomeHistory(sessionToken) {
-  var session = getCommissionSession_(sessionToken);
-  var all = ['admin', 'approver'].includes(session.loginType);
-  var allowed = new Set((session.visibleIds || []).map(normalizeEmpIdKey));
-  if (!all && (!allowed.size || session.loginType === 'account')) throw new Error('ไม่มีสิทธิ์ดูสรุปรายได้');
-  var history = readCommissionHistory_(['งวดคิดคอม', 'รหัสพนักงาน', 'ตำแหน่ง']);
-  var idx = history.idx;
-  var positions = {};
-  history.values.slice(1).forEach(function (line) {
-    var period = String(line[idx['งวดคิดคอม']] || '').trim();
-    var raw = String(line[idx['รหัสพนักงาน']] || '').trim();
-    var position = String(line[idx['ตำแหน่ง']] || '').trim();
-    if (!period || !raw || !position) return;
-    if (!all && !allowed.has(normalizeEmpIdKey(raw))) return;
-    var id = /^\d+$/.test(raw) ? raw.padStart(7, '0') : raw;
-    var key = period + '|' + id;
-    if (!positions[key]) positions[key] = position;
-  });
-  var approver = session.loginType === 'approver';
-  return {
-    ss: approver ? getSaleSupportSummaryData(sessionToken) : null,
-    tech: approver ? getTechnicianSummaryData(sessionToken) : null,
-    positions: positions
-  };
-}
-
 function commissionCachedExcelRows_(name) {
   if (commissionExcelRowsByName_.has(name)) return commissionExcelRowsByName_.get(name);
   var rows = commissionExcelRows_(name);
