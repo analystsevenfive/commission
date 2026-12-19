@@ -283,11 +283,17 @@ test('Commission goes to the payment receiver at the receiver rate, except compa
   add('R2',period,'108004',20000);    // company receipt: stays with the seller at 0.3% = 60
   add('R3',period,'0126052',30000);   // same person: 0.3% = 90
   add('R4','2026-11','0999003',40000);// before 2026-12: stays with the seller
+  // Credit notes follow the bill they refer to, not their receiver.
+  s.sales.rows.push({'งวดคิดคอม':'2026-10','รหัสพนักงาน':'0999003','ชื่อพนักงาน':'x','สาขา':'BK','คิดค่าคอมปกติ':5000,DocuNo:'IVOLD'});
+  s.sales.rows.push({'งวดคิดคอม':period,'รหัสพนักงาน':'0126052','ชื่อพนักงาน':'x','สาขา':'BK','คิดค่าคอมปกติ':-5000,DocuNo:'CN1',
+    RefDocuNo:'IVOLD','รหัสพนักงานรับชำระ':'0126049','ชื่อพนักงานรับชำระ':'y'});   // → 0999003 at 1% = −50
+  s.sales.rows.push({'งวดคิดคอม':period,'รหัสพนักงาน':'0126052','ชื่อพนักงาน':'x','สาขา':'BK','คิดค่าคอมปกติ':-1000,DocuNo:'CN2',
+    RefDocuNo:'NOPE','รหัสพนักงานรับชำระ':'0999003','ชื่อพนักงานรับชำระ':'y'});   // original not found: seller 0.3% = −3
   s.sales.rows.push({...s.sales.rows[0],'งวดคิดคอม':'2026-11',DocuNo:'IVN'});
   const run=calculateHistory(s,[],[period]).kept;
   const com=id=>run.find(r=>r[6]===id)[12];
-  assert.equal(com('0126052'),300+60+90);
-  assert.equal(com('0999003'),3000+100);
+  assert.equal(com('0126052'),300+60+90-3);
+  assert.equal(com('0999003'),3000+100-50);
   const nov=calculateHistory(s,[],['2026-11']).kept;
   assert.equal(nov.find(r=>r[6]==='0126052')[12],300+40000*0.003);
 });
@@ -298,11 +304,13 @@ test('Dashboard engine gives Report, Overdue and Detail rows to the payment rece
   vm.runInContext(code+';this.assign=assignPaymentReceiver_;',box);
   const H=['DocuNo','สาขา','รหัสพนักงาน','ชื่อพนักงาน','งวดคิดคอม','รหัสพนักงานรับชำระ','ชื่อพนักงานรับชำระ','คิดค่าคอม0.5','คิดค่าคอมปกติ','RefDocuNo','lastinvno'];
   const report=[H,['A1','BK','0122042','ขาย','2026-12','0125038','รับ',0,100],['A2','BK','0122042','ขาย','2026-12','0108004','บริษัท',0,100],
-    ['A3','BK','0122042','ขาย','2026-11','0125038','รับ',0,100],['A4','BK','0122042','ขาย','2026-12','','',0,100]];
+    ['A3','BK','0122042','ขาย','2026-11','0125038','รับ',0,100],['A4','BK','0122042','ขาย','2026-12','','',0,100],
+    ['IV9','BK','0122042','เดิม','2026-10','0122042','เดิม',0,500],['CN9','BK','0108004','บริษัท','2026-12','0126052','รับ',0,-500,'IV9','']];
   const detail=[['DocuNo','สาขา','รหัสพนักงาน','ชื่อพนักงาน','งวดคิดคอม','สถานะค่าคอม','CommisAmnt'],['A1','BK','0122042','ขาย','2026-12','คิดคอม',100],['A2','BK','0122042','ขาย','2026-12','คิดคอม',100]];
   vm.runInContext('commissionCachedExcelRows_=name=>REPORT',Object.assign(box,{REPORT:report}));
   const rows=Array.from(box.assign('Report Commission',report));
   assert.deepEqual(rows[0].slice(-2),['รหัสพนักงานขาย','ชื่อพนักงานขาย']);
-  assert.deepEqual(rows.slice(1).map(r=>[r[2],r[3],r[11]]),[['0125038','รับ','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042']]);
+  assert.deepEqual(rows.slice(1).map(r=>[r[2],r[3],r[11]]),[['0125038','รับ','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042'],['0122042','ขาย','0122042'],
+    ['0122042','เดิม','0122042'],['0122042','เดิม','0108004']]);
   assert.deepEqual(Array.from(box.assign('Detail Commission',detail)).slice(1).map(r=>r[2]),['0125038','0122042']);
 });

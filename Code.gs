@@ -118,22 +118,54 @@ function paymentReceiverPeriod_(value) {
   return String(value == null ? '' : value).trim();
 }
 
-/** Who earns the commission of a Report Commission or Overdue row: {code, name} of the receiver, or null for the seller. */
-function paymentReceiverOf_(row, idx) {
+/**
+ * Who earns the commission of a Report Commission or Overdue row: {code, name}, or null for the seller.
+ * A credit note (CN) never moves to its receiver: it follows whoever earned the commission of the
+ * bill it refers to (RefDocuNo / lastinvno), and stays with its seller when that bill is not found.
+ */
+function paymentReceiverOf_(row, idx, originals) {
   if (idx.receiver < 0) return null;
   const receiver = String(row[idx.receiver] == null ? '' : row[idx.receiver]).trim();
   if (!receiver || !(paymentReceiverPeriod_(row[idx.period]) >= PAYMENT_RECEIVER_FROM)) return null;
   const key = normalizeEmpIdKey(receiver);
   if (key === normalizeEmpIdKey(row[idx.code])) return null;
   if (PAYMENT_RECEIVER_KEEP_SELLER.some(code => normalizeEmpIdKey(code) === key)) return null;
+  if (idx.doc >= 0 && normalizeDocNo(row[idx.doc]).startsWith('CN')) {
+    for (const i of [idx.ref, idx.lastinv]) {
+      const ref = i >= 0 ? normalizeDocNo(row[i]) : '';
+      const original = ref && originals && originals.get(ref + '|' + normalizeCompany(row[idx.branch]));
+      if (original) return normalizeEmpIdKey(original.code) === normalizeEmpIdKey(row[idx.code]) ? null : original;
+    }
+    return null;
+  }
   return {code: receiver, name: idx.receiverName >= 0 ? String(row[idx.receiverName] == null ? '' : row[idx.receiverName]).trim() : ''};
+}
+
+/** Bill (DocuNo|สาขา) → the employee who earns its commission, from Report Commission. */
+function paymentReceiverOriginals_(report) {
+  const idx = paymentReceiverIndex_((report[0] || []).map(value => String(value == null ? '' : value).trim()));
+  const originals = new Map(), mixed = new Set();
+  if (idx.code < 0 || idx.doc < 0) return originals;
+  report.slice(1).forEach(row => {
+    const doc = normalizeDocNo(row[idx.doc]);
+    if (!doc || doc.startsWith('CN')) return;
+    const key = doc + '|' + normalizeCompany(row[idx.branch]);
+    const earner = paymentReceiverOf_(row, idx, null) ||
+      {code: String(row[idx.code] == null ? '' : row[idx.code]).trim(), name: idx.name >= 0 ? String(row[idx.name] == null ? '' : row[idx.name]).trim() : ''};
+    const seen = originals.get(key);
+    // A bill earned by more than one employee is ambiguous: its credit notes stay with their seller.
+    if (seen && normalizeEmpIdKey(seen.code) !== normalizeEmpIdKey(earner.code)) mixed.add(key);
+    else if (!seen) originals.set(key, earner);
+  });
+  mixed.forEach(key => originals.delete(key));
+  return originals;
 }
 
 function paymentReceiverIndex_(headers) {
   const col = name => headers.indexOf(name);
   return {code: col('รหัสพนักงาน'), name: col('ชื่อพนักงาน'), period: col('งวดคิดคอม'),
     receiver: col('รหัสพนักงานรับชำระ'), receiverName: col('ชื่อพนักงานรับชำระ'),
-    doc: col('DocuNo'), branch: col('สาขา')};
+    doc: col('DocuNo'), branch: col('สาขา'), ref: col('RefDocuNo'), lastinv: col('lastinvno')};
 }
 
 /**
@@ -146,16 +178,17 @@ function assignPaymentReceiver_(name, values) {
   const headers = (values[0] || []).map(value => String(value == null ? '' : value).trim());
   const idx = paymentReceiverIndex_(headers);
   if (idx.code < 0 || idx.period < 0) return values;
-  let receiverOf = row => paymentReceiverOf_(row, idx);
+  const report = commissionCachedExcelRows_(SHEET_REPORT).filter(Boolean);
+  const originals = paymentReceiverOriginals_(report);
+  let receiverOf = row => paymentReceiverOf_(row, idx, originals);
   if (name === SHEET_DETAIL) {
-    const report = commissionCachedExcelRows_(SHEET_REPORT).filter(Boolean);
     const reportIdx = paymentReceiverIndex_((report[0] || []).map(value => String(value == null ? '' : value).trim()));
     const billKey = (row, i) => [normalizeDocNo(row[i.doc]), normalizeCompany(row[i.branch]),
       paymentReceiverPeriod_(row[i.period]), normalizeEmpIdKey(row[i.code])].join('|');
     const byBill = new Map();
     if (reportIdx.code >= 0 && reportIdx.doc >= 0) report.slice(1).forEach(row => {
       const key = billKey(row, reportIdx);
-      const receiver = paymentReceiverOf_(row, reportIdx);
+      const receiver = paymentReceiverOf_(row, reportIdx, originals);
       const seen = byBill.get(key);
       // A bill paid to more than one receiver in the period keeps its lines with the seller.
       if (seen === undefined) byBill.set(key, receiver);

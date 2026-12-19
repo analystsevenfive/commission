@@ -77,14 +77,39 @@ function CHI_context_({overdue,approvals,rates,nts,inc,hr,leaves}) {
 /** Same key as Code.gs normalizeEmpIdKey. */
 function CHI_empKey_(v){const s=CHI_text_(v);return /^\d+$/.test(s)?s.replace(/^0+(?=\d)/,''):s.toUpperCase();}
 /** Give each Report Commission row to the employee who received the payment (see CHI.PAYMENT_RECEIVER_FROM). */
+// A credit note (CN) never moves to its receiver: it follows whoever earned the commission of the
+// bill it refers to (RefDocuNo / lastinvno), and stays with its seller when that bill is not found.
 export function CHI_receiverRows_(rows) {
   const keep=new Set(CHI.PAYMENT_RECEIVER_KEEP_SELLER.map(CHI_empKey_));
-  return rows.map(r=>{
+  const seller=r=>r['รหัสพนักงาน']||r.EmpId||r.empId;
+  const doc=v=>CHI_text_(v).replace(/\s+/g,'').toUpperCase();
+  const billKey=(no,r)=>no+'|'+doc(r['สาขา']);
+  const receiverOf=r=>{
     const receiver=CHI_text_(r['รหัสพนักงานรับชำระ']);
-    if(!receiver || !(CHI_period_(r['งวดคิดคอม'])>=CHI.PAYMENT_RECEIVER_FROM)) return r;
+    if(!receiver || !(CHI_period_(r['งวดคิดคอม'])>=CHI.PAYMENT_RECEIVER_FROM)) return null;
     const key=CHI_empKey_(receiver);
-    if(key===CHI_empKey_(r['รหัสพนักงาน']||r.EmpId||r.empId) || keep.has(key)) return r;
-    return {...r,'รหัสพนักงาน':receiver,'ชื่อพนักงาน':CHI_text_(r['ชื่อพนักงานรับชำระ']),
+    if(key===CHI_empKey_(seller(r)) || keep.has(key)) return null;
+    return {code:receiver,name:CHI_text_(r['ชื่อพนักงานรับชำระ'])};
+  };
+  const originals=new Map(),mixed=new Set();
+  for(const r of rows){
+    const no=doc(r.DocuNo);
+    if(!no || no.startsWith('CN')) continue;
+    const key=billKey(no,r),earner=receiverOf(r)||{code:CHI_text_(seller(r)),name:CHI_text_(r['ชื่อพนักงาน'])};
+    const seen=originals.get(key);
+    if(seen && CHI_empKey_(seen.code)!==CHI_empKey_(earner.code)) mixed.add(key);
+    else if(!seen) originals.set(key,earner);
+  }
+  mixed.forEach(key=>originals.delete(key));
+  return rows.map(r=>{
+    let earner=receiverOf(r);
+    if(earner && doc(r.DocuNo).startsWith('CN')){
+      const ref=[r.RefDocuNo,r.lastinvno].map(doc).find(no=>no && originals.has(billKey(no,r)));
+      earner=ref?originals.get(billKey(ref,r)):null;
+      if(earner && CHI_empKey_(earner.code)===CHI_empKey_(seller(r))) earner=null;
+    }
+    if(!earner) return r;
+    return {...r,'รหัสพนักงาน':earner.code,'ชื่อพนักงาน':earner.name,
       'รหัสพนักงานขาย':r['รหัสพนักงาน'],'ชื่อพนักงานขาย':r['ชื่อพนักงาน']};
   });
 }
