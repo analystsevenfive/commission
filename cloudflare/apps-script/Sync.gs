@@ -303,10 +303,10 @@ function doPost(e) {
   if (!secret || body.secret !== secret) return reply({success: false, message: 'unauthorized'});
   if (body.action==='historyRead' || body.action==='historyWrite') {
     try {
-      return reply({protocol:3,success:true,...CHI_exchange_(body)});
+      return reply({protocol:4,success:true,...CHI_exchange_(body)});
     } catch(err) {
       console.error(err.message);
-      return reply({protocol:3,success:false,message:err.message});
+      return reply({protocol:4,success:false,message:err.message});
     }
   }
   if (body.action !== 'mirrorApprovals') return reply({success: false, message: 'unknown action'});

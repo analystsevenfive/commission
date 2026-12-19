@@ -13,9 +13,16 @@ const CHI = Object.freeze({
   HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
     'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
+    'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'หักคอมลูกค้า', 'ยอดคอมสรุป',
+    'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
+  // Older layouts. The Worker converts them on first use.
+  // X1_HEADER: the first A:X, with ยอดคอมสรุป before หักคอมลูกค้า.
+  X1_HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
+    'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
+    'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
     'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'ยอดคอมสรุป', 'หักคอมลูกค้า',
     'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
-  // Layouts before A:X. The Worker converts them on first use.
+  // A:U (21) and A:W (23).
   OLD_HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
     'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
@@ -398,10 +405,14 @@ function CHI_exchange_(body) {
     let sheet=book.getSheetByName(CHI.DEST);
     const values=sheet && sheet.getLastRow()?sheet.getDataRange().getValues():[];
     const [header=[],...rows]=values;
-    const layout=header.length;
-    const expected=layout===24?CHI.HEADER:CHI.OLD_HEADER;
-    if(values.length && (![21,23,24].includes(layout)||header.some((v,i)=>v!==expected[i])))
-      throw Error('ตรวจสอบหัวตาราง Commission_History ต้องเป็น A:X');
+    const same=expected=>header.length===expected.length && header.every((v,i)=>v===expected[i]);
+    let layout='X';
+    if(values.length){
+      if(same(CHI.HEADER))layout='X';
+      else if(same(CHI.X1_HEADER))layout='X1';
+      else if([21,23].includes(header.length) && same(CHI.OLD_HEADER.slice(0,header.length)))layout=header.length;
+      else throw Error('ตรวจสอบหัวตาราง Commission_History ต้องเป็น A:X');
+    }
     const revision=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
       JSON.stringify(values),Utilities.Charset.UTF_8));
     if(reading){
@@ -414,11 +425,11 @@ function CHI_exchange_(body) {
     const patch=body.patch;
     if(patch){
       const old=rows[patch.index];
-      // cells = S:X: deduction, payable, Remark, Data Update, Date Lock, history
-      if(layout!==24||!Number.isInteger(patch.index)||!old||old[22]||old[19]===''||
+      // cells = R:X: deduction, gross (unchanged), payable, Remark, Data Update, Date Lock, history
+      if(layout!=='X'||!Number.isInteger(patch.index)||!old||old[22]||old[19]===''||
         JSON.stringify([String(old[6]),String(old[8])])!==patch.key||
-        !Array.isArray(patch.cells)||patch.cells.length!==6||patch.cells[4]||
-        !Number.isFinite(patch.cells[0])||!Number.isFinite(patch.cells[1])||typeof patch.cells[2]!=='string')
+        !Array.isArray(patch.cells)||patch.cells.length!==7||patch.cells[5]||patch.cells[1]!==old[18]||
+        !Number.isFinite(patch.cells[0])||!Number.isFinite(patch.cells[2])||typeof patch.cells[3]!=='string')
         throw Error('ตรวจสอบแถวที่จะบันทึก');
     } else {
       if(!Array.isArray(body.rows)||!body.rows.length||body.rows.some(r=>!Array.isArray(r)||r.length!==24)||
@@ -428,9 +439,10 @@ function CHI_exchange_(body) {
     if(sheet.getMaxColumns()<24)sheet.insertColumnsAfter(sheet.getMaxColumns(),24-sheet.getMaxColumns());
     if(patch){
       const cells=patch.cells;
-      cells[3]=new Date(cells[3]);
-      sheet.getRange(patch.index+2,19,1,6).setValues([cells.map(CHI_safeCell_)]);
-      sheet.getRange(patch.index+2,19,1,2).setNumberFormat('#,##0.00');
+      cells[4]=new Date(cells[4]);
+      sheet.getRange(patch.index+2,18,1,7).setValues([cells.map(CHI_safeCell_)]);
+      sheet.getRange(patch.index+2,18).setNumberFormat('#,##0.00');
+      sheet.getRange(patch.index+2,20).setNumberFormat('#,##0.00');
     } else {
       CHI_writeRows_(sheet,body.rows,body.precision,values.length);
       sheet.showColumns(23);
@@ -479,6 +491,6 @@ function CHI_writeRows_(sh,rows,precision,last){
     sh.getRange(2,6,kept.length,1).setWrap(true);
     sh.getRange(2,21,kept.length,1).setWrap(true);
   }
-  [115,220,115,220,125,315,105,225,75,160,250,160,125,125,160,120,140,145,130,145,390]
+  [115,220,115,220,125,315,105,225,75,160,250,160,125,125,160,120,140,130,145,145,390]
     .forEach((w,i)=>sh.setColumnWidth(i+1,w));
 }

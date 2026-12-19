@@ -37,12 +37,13 @@ const CHI = Object.freeze({
   HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
     'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
-    'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'ยอดคอมสรุป', 'หักคอมลูกค้า',
+    'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'หักคอมลูกค้า', 'ยอดคอมสรุป',
     'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
   DEDUCT_PREFIX: 'หักคอมลูกค้า '
 });
-// A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, S is the customer deduction.
-const C=Object.freeze({inc:15,small:16,gross:17,deduct:18,net:19,remark:20,updated:21,lock:22,log:23,width:24});
+// A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, R is the customer deduction, S the gross.
+// Layout ids from Apps Script: 21 (A:U), 23 (A:W), 'X1' (A:X with gross before deduction), 'X' (current).
+const C=Object.freeze({inc:15,small:16,deduct:17,gross:18,net:19,remark:20,updated:21,lock:22,log:23,width:24,layout:'X'});
 
 export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leaves},archived,forcePeriods) {
     const ntsAmountCol=CHI_findNtsAmountColumn_(nts.header);
@@ -97,9 +98,13 @@ export function CHI_smallwareMap_(inc) {
     'งวดจ่ายจริง','IncentAmntPaid');
 }
 
-/** Convert an A:U or A:W History row to A:X, splitting Smallware out of the old Incentive total. */
-export function CHI_to24_(row,smallMap) {
-  if(row.length===C.width) return row.slice();
+/** Convert an A:U, A:W or first A:X History row to A:X, splitting Smallware out of the old Incentive total. */
+export function CHI_to24_(row,smallMap,layout) {
+  if(row.length===C.width){
+    const r=row.slice();
+    if(layout==='X1')[r[17],r[18]]=[row[18],row[17]];
+    return r;
+  }
   if(row.length!==21 && row.length!==23) throw new Error('แถว History ต้องมี 21, 23 หรือ 24 คอลัมน์');
   const total=row[15];
   let small=0;
@@ -107,7 +112,7 @@ export function CHI_to24_(row,smallMap) {
   if(found && total!=='' && Math.sign(found)===Math.sign(CHI_number_(total)) &&
      Math.abs(found)<=Math.abs(CHI_number_(total))+0.005) small=found;
   const step=total===''?'':CHI_round_(CHI_number_(total)-small);
-  return [...row.slice(0,15),step,small,row[16],CHI_number_(row[21]),row[17],row[18],row[19],row[20],row[22]||''];
+  return [...row.slice(0,15),step,small,CHI_number_(row[21]),row[16],row[17],row[18],row[19],row[20],row[22]||''];
 }
 
 export function historyPrecision(rows) {
@@ -1040,17 +1045,18 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
   if(!['list','preview','run','save','delete'].includes(op)||!actor)throw Error('คำสั่งไม่ถูกต้อง');
   let read=await exchange({action:'historyRead',sources:op==='run'||op==='preview',preview:op==='preview'});
   if(!Array.isArray(read.rows)||!read.revision)throw Error('ข้อมูล History ไม่ครบ');
-  if(read.layout && read.layout!==C.width && op!=='run' && op!=='preview'){
+  if(read.layout && read.layout!==C.layout && op!=='run' && op!=='preview'){
     // One-time move to A:X before any edit; a full run converts while it writes.
     const old=read.sources?read:await exchange({action:'historyRead',sources:true,preview:true});
     const smallMap=CHI_smallwareMap_(old.sources?.inc);
-    const migrated=old.rows.map(r=>CHI_to24_(r,smallMap));
+    const migrated=old.rows.map(r=>CHI_to24_(r,smallMap,old.layout));
     await exchange({action:'historyWrite',revision:old.revision,rows:migrated,precision:historyPrecision(migrated)});
     read={...await exchange({action:'historyRead'}),sources:old.sources};
   }
   const {revision,sources}=read;
-  // Preview stays read-only, so an old layout is converted only in memory.
-  const rows=op==='preview'?read.rows.map(r=>CHI_to24_(r,CHI_smallwareMap_(sources?.inc))):read.rows;
+  // Run and preview convert an old layout in memory; run then writes the full table in A:X.
+  const rows=read.layout && read.layout!==C.layout
+    ?read.rows.map(r=>CHI_to24_(r,CHI_smallwareMap_(sources?.inc),read.layout)):read.rows;
   if(op!=='run' && rows.some(r=>r.length!==C.width))throw Error('ตรวจสอบคอลัมน์ Commission_History');
   if(op==='run'||op==='preview'){
     if(!sources?.hr?.rows?.length||!sources?.rates?.rows?.length)throw Error('ไม่มีข้อมูล HR หรือ EmpRate');
@@ -1101,7 +1107,7 @@ export async function runHistory(env,command,actor,scheduled=false) {
       body:JSON.stringify({...payload,secret:env.SYNC_SECRET})
     });
     const result=await response.json().catch(()=>null);
-    if(!response.ok||result?.protocol!==3)throw Error('ตรวจสอบเวอร์ชัน Apps Script แล้วโหลดข้อมูลใหม่');
+    if(!response.ok||result?.protocol!==4)throw Error('ตรวจสอบเวอร์ชัน Apps Script แล้วโหลดข้อมูลใหม่');
     if(!result.success)throw Error(result.message||'รับส่งข้อมูล History ไม่สำเร็จ');
     return result;
   };

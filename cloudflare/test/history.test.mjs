@@ -111,7 +111,7 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   const exchange=cmd=>{
     if(cmd.action==='historyRead')return {rows:structuredClone(rows),sources,revision:String(rev)};
     assert.equal(cmd.revision,String(rev++));
-    if(cmd.patch)rows[cmd.patch.index].splice(18,6,...cmd.patch.cells);
+    if(cmd.patch)rows[cmd.patch.index].splice(17,7,...cmd.patch.cells);
     else rows=JSON.parse(JSON.stringify(cmd.rows));
     return {saved:true};
   };
@@ -119,7 +119,7 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   await call('run');
   const get=id=>rows.find(r=>r[6]===id);
   assert.equal(rows[0].length,24);
-  assert.deepEqual(get('0126052').slice(15,20),[50,30,380,0,380]);
+  assert.deepEqual(get('0126052').slice(15,20),[50,30,0,380,380]);
   assert.equal(get('0620009')[14],20);
   assert.equal(get('0126049')[19],600);
   assert.equal(get('0425025')[11],'Technician');
@@ -128,7 +128,7 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   const cmd={key,customerCode:'C1',customer:'A',sales:'1000',amount:'100',version:0};
   await assert.rejects(call('save',{...cmd,sales:''}),/ยอดขาย/);
   await call('save',cmd);
-  assert.deepEqual(get('0126052').slice(17,20),[380,100,280]);
+  assert.deepEqual(get('0126052').slice(17,20),[100,380,280]);
   assert.match(get('0126052')[20],/^หักคอมลูกค้า 100\.00 บาท · C1 A · ยอดขาย 1,000\.00 บาท$/m);
   await assert.rejects(call('save',cmd),/โหลดใหม่/);
   await processHistory({op:'run'},'cron',exchange,true);
@@ -151,7 +151,7 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
 test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change and preserves a locked row',async()=>{
   const adapter=fs.readFileSync(new URL('../apps-script/Commission_History.gs',import.meta.url),'utf8');
   const r=calculateHistory(sample(),[],[period]).kept.find(r=>r[6]==='0126052');
-  const old=[...r.slice(0,15),r[15]+r[16],r[17],r[19],r[20],r[21],r[22]];
+  const old=[...r.slice(0,15),r[15]+r[16],r[18],r[19],r[20],r[21],r[22]];
   const table=[Array.from(ctx.config.HEADER).slice(0,21),old];
   const chain={setFontFamily(){return chain},setFontWeight(){return chain},setBackground(){return chain},
     setFontColor(){return chain},setHorizontalAlignment(){return chain}};
@@ -172,7 +172,7 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   const request=body=>bridge.CHI_exchange_(JSON.parse(JSON.stringify(body)));
   const {records}=await processHistory({op:'list',period},'actor',request);
   assert.deepEqual(Array.from(table[0]),Array.from(vm.runInContext("CHI.HEADER",bridge)));
-  assert.deepEqual(table[1].slice(15,20),[50,30,380,0,380]);
+  assert.deepEqual(table[1].slice(15,20),[50,30,0,380,380]);
   const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',sales:'500',amount:'20'};
   await assert.rejects(processHistory(save,'actor',body=>{
     if(body.action==='historyWrite')table[1][22]='locked';
@@ -181,8 +181,41 @@ test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change
   assert.equal(table[1][19],380);
   table[1][22]='';
   await processHistory(save,'actor',request);
-  assert.equal(table[1][18],20);
+  assert.equal(table[1][17],20);
+  assert.equal(table[1][18],380);
   assert.equal(table[1][19],360);
   assert.match(table[1][20],/หักคอมลูกค้า 20\.00 บาท · C1 A · ยอดขาย 500\.00 บาท/);
   assert.equal(table[0].length,24);
+});
+
+test('Sheets adapter moves the first A:X order (gross before deduction) to the current order',async()=>{
+  const adapter=fs.readFileSync(new URL('../apps-script/Commission_History.gs',import.meta.url),'utf8');
+  const r=calculateHistory(sample(),[],[period]).kept.find(r=>r[6]==='0126052');
+  const x1=r.slice();
+  [x1[17],x1[18]]=[r[18],0];
+  const table=[null,x1];
+  const chain={setFontFamily(){return chain},setFontWeight(){return chain},setBackground(){return chain},
+    setFontColor(){return chain},setHorizontalAlignment(){return chain}};
+  const sheet={getLastRow:()=>table.length,getDataRange:()=>({getValues:()=>structuredClone(table)}),
+    getMaxColumns:()=>26,getMaxRows:()=>100,hideColumns(){},showColumns(){},setFrozenRows(){},setColumnWidth(){},
+    getRange(r,c,h=1,w=1){return {...chain,
+      setValues(values){values.forEach((v,i)=>{table[r-1+i]??=[];table[r-1+i].splice(c-1,w,...v)})},
+      setNumberFormat(){},setNumberFormats(){},setWrap(){},clearContent(){table.length=r-1}
+    }}};
+  const bridge=vm.createContext({
+    COMMISSION_HISTORY_ID:ctx.config.TARGET_ID,ScriptApp:{getProjectTriggers:()=>[]},
+    LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+    SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush(){}},
+    Utilities:{base64Encode:x=>x,computeDigest:(_,s)=>s,DigestAlgorithm:{},Charset:{}}
+  });
+  vm.runInContext(adapter,bridge);
+  table[0]=Array.from(vm.runInContext('CHI.X1_HEADER',bridge));
+  vm.runInContext('CHI_sources_=()=>SOURCES',Object.assign(bridge,{SOURCES:sample()}));
+  const request=body=>bridge.CHI_exchange_(JSON.parse(JSON.stringify(body)));
+  assert.equal(request({action:'historyRead'}).layout,'X1');
+  await processHistory({op:'list',period},'actor',request);
+  assert.deepEqual(Array.from(table[0]),Array.from(vm.runInContext('CHI.HEADER',bridge)));
+  assert.equal(table[0][17],'หักคอมลูกค้า');
+  assert.deepEqual(table[1].slice(17,20),[0,380,380]);
+  assert.equal(request({action:'historyRead'}).layout,'X');
 });
