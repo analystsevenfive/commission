@@ -351,8 +351,6 @@ tbody tr:last-child td{border-bottom:none}
 #comSummaryPanel table{min-width:480px}
 #comSummaryPanel td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .com-summary-or,.com-rate-note{color:var(--text-secondary);font-size:11.5px;font-weight:500}
-.com-deduct{display:block;margin:4px 0 0 auto;border:1px solid #d9770644;border-radius:6px;background:#f59e0b12;color:var(--text);padding:3px 8px;font:inherit;font-size:12px;cursor:pointer}
-.com-deduct:hover{background:#f59e0b36}
 .com-summary-or{display:block;margin-top:2px}
 .com-rate-note{margin:3px 0 0;overflow-wrap:anywhere}
 .com-bill-grid{--seller-width:0px;min-width:calc(475px + var(--seller-width))}
@@ -855,7 +853,7 @@ tr.row-modified:hover{background:#fef9c3!important}
       <button class="tab-btn" onclick="switchTab('commission')" id="tab-commission">Commission</button>
       <button class="tab-btn" onclick="switchTab('incentive')" id="tab-incentive">Incentive</button>
       <button class="tab-btn" onclick="switchTab('overdue')" id="tab-overdue">Overdue</button>
-      <button class="tab-btn" id="tab-deduct" style="display:none" onclick="openDeductions()">หักคอมลูกค้า</button>
+      <button class="tab-btn" id="tab-deduct" style="display:none" onclick="switchTab('deduct')">หักคอมลูกค้า</button>
       <button class="tab-btn" onclick="switchTab('salesupport')" id="tab-salesupport" style="display:none">Sale Support</button>
       <button class="tab-btn" type="button" onclick="switchTab('technician')" id="tab-technician" style="display:none">Technician</button>
     </div>
@@ -1725,8 +1723,7 @@ function logout(){
   overdueSavingDates.clear();
   clearApproveFilters();
   setTabVisible('deduct',false);
-  document.getElementById('deductDialog')?.close();
-  dcData=null;dcTarget=null;
+  dcData=null;dc('Period').value='';
   dc('Person').replaceChildren();
   dcRender();
   setTabVisible('salesupport',false);
@@ -2162,16 +2159,18 @@ function switchTab(tab){
   if((tab==='salesupport'||tab==='technician')&&loginType!=='approver')return;
   if(tab==='commission'&&isAccount&&!isAdmin&&!isApprover&&!canSeeAll)return;
   if(['incentive','income'].includes(tab)&&isAccount)return;
+  if(tab==='deduct'&&!(loginType==='approver'&&window.historyCommand))return;
   requestedTab=tab;
   if(tab==='commission'&&!data.com){loadCommission();return;}
   if(tab==='overdue'&&!data.od){loadOverdue();return;}
   if(tab==='salesupport'&&!data.ss){loadSaleSupport();return;}
   if(tab==='technician'&&!data.tech){loadTechnician();return;}
-  ['commission','incentive','income','overdue','salesupport','technician'].forEach(name=>{
+  ['commission','incentive','income','overdue','deduct','salesupport','technician'].forEach(name=>{
     document.getElementById('page-'+name).style.display=name===tab?'block':'none';
     document.getElementById('tab-'+name).classList.toggle('active',name===tab);
   });
   if(tab==='incentive'){incActivate();return;}
+  if(tab==='deduct'){dashboardStamp();dcActivate();return;}
   dashboardStamp();
   if(tab==='income'){incomeLoad();return;}
   if(refreshAutomaticDashboardPeriod(tab))return;
@@ -2720,7 +2719,6 @@ function renderCommission(){
       <td><span class="badge ${r.paidStatus==='PAID'?'badge-paid':'badge-unpaid'}">${r.paidStatus}</span></td>
       <td class="num num-green">${fmt(r.totalAmnt)}</td>
       <td class="num"><span class="num-blue">${fmtCommission(r.totalComm,r.moneyDecimals)}</span>
-        ${commissionDeductionButton(r)}
         ${isCommissionOrRecipient(r.empId)||Number(r.totalOr)?`<span class="com-summary-or">OR ${fmt(r.totalOr??0)}</span>`:''}
       </td>
     </tr>`).join('');
@@ -3123,7 +3121,6 @@ document.getElementById('comBody').addEventListener('click',event=>{
   if(!tr) return;
   const row=commissionPageRows[Number(tr.dataset.comIndex)];
   if(!row) return;
-  if(event.target.closest('.com-deduct'))return openDeductions(row);
   openCommissionBreakdown(row);
   if(window.matchMedia('(max-width:1000px)').matches) {
     document.getElementById('comBreakdown').scrollIntoView({block:'nearest'});
@@ -5032,24 +5029,25 @@ tfoot td{height:42px}
   }
 }
 </style>
-<dialog id="deductDialog">
+<section id="page-deduct" class="panel" aria-labelledby="dcTitle" style="display:none">
 <style>
-#deductDialog{margin:auto;width:min(760px,96vw);max-height:92vh;padding:22px;border:0;border-radius:16px;color:var(--text,#18253b);background:var(--surface,#fff);font:inherit;box-shadow:0 12px 60px #00133140}
-#deductDialog::backdrop{background:#101e36a6}
-#deductDialog .dc-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-#deductDialog :is(button,select,input){font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #99aabd66;background:transparent;color:inherit;min-width:0}
-#deductDialog button{cursor:pointer}
-#deductDialog button.primary{background:#185aca;color:white}
-#deductDialog :disabled{opacity:.55;cursor:default}
-#deductDialog fieldset{border:0;padding:0;min-width:0}
-#deductDialog label{display:grid;gap:4px;flex:1;min-width:140px}
-#deductDialog .dc-totals{background:#4285f415;padding:14px;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}
-#deductDialog .dc-totals b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
-#deductDialog .dc-entry{padding:9px 0;border-bottom:1px solid #99aabd44;overflow-wrap:anywhere}
-#deductDialog summary{cursor:pointer;margin:14px 0}
+#page-deduct{max-width:960px;margin:0 auto;padding:22px 24px}
+#page-deduct .dc-intro{color:var(--text-secondary);margin:-6px 0 18px}
+#page-deduct .dc-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#page-deduct :is(button,select,input){font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #99aabd66;background:transparent;color:inherit;min-width:0}
+#page-deduct button{cursor:pointer}
+#page-deduct button.primary{background:#185aca;color:white}
+#page-deduct :disabled{opacity:.55;cursor:default}
+#page-deduct fieldset{border:0;padding:0;min-width:0}
+#page-deduct label{display:grid;gap:4px;flex:1;min-width:140px}
+#page-deduct .dc-totals{background:#4285f415;padding:14px;border-radius:10px;display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}
+#page-deduct .dc-totals b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+#page-deduct .dc-entry{padding:9px 0;border-bottom:1px solid #99aabd44;overflow-wrap:anywhere}
+#page-deduct summary{cursor:pointer;margin:14px 0}
 #dcStatus{margin-top:10px;white-space:pre-line}
 </style>
-<div class="dc-line"><h3 style="flex:1">หักคอมลูกค้า</h3><button onclick="this.closest('dialog').close()">ปิด</button></div>
+<h1 id="dcTitle" class="od-title">หักคอมลูกค้า</h1>
+<p class="dc-intro">บันทึกยอดที่ต้องหักจากคอมมิชชันของพนักงาน ยอดที่หักจะลดยอดที่ต้องได้ใน Commission_History</p>
 <fieldset id="dcControls">
 <div class="dc-line"><label>งวดคิดคอม<input type="month" id="dcPeriod"></label>
 <button onclick="dcRequest('list')">โหลดใหม่</button><button id="dcCheck" onclick="dcRequest('preview')">ตรวจยอดก่อนเขียน</button><button id="dcRun" onclick="dcRequest('run')">คำนวณ History ทั้งงวด</button></div>
@@ -5066,33 +5064,15 @@ tfoot td{height:42px}
 <details><summary>ประวัติการแก้ไข</summary><div id="dcLog"></div></details>
 </fieldset>
 <div id="dcStatus" role="status"></div>
-</dialog>
+</section>
 <script>
 const dc=id=>document.getElementById('dc'+id);
 const dcMoney=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let dcData=null,dcItem=null,dcBusy=false;
-let dcTarget=null;
-function commissionDeductionButton(row){
-  if(loginType!=='approver'||!window.historyCommand||row.paidStatus!=='PAID'||!row.empId||
-     row.empCode==='BB'||row.empId==='BB-TECHNICIAN'||!row.period||!row.branch)return '';
-  return '<button type="button" class="com-deduct" aria-haspopup="dialog">หักคอมลูกค้า · '+escHtml(row.branch)+'</button>';
-}
-function dcMatchingRecords(records,target){
-  if(!target)return records;
-  const code=['1120002','D1120002'].includes(target.empId)?'0620009':target.empId;
-  const matches=records.filter(r=>normalizeEmpIdKey(r.code)===normalizeEmpIdKey(code)&&
-    normalizeCompany(r.branch)===normalizeCompany(target.branch));
-  if(matches.length!==1)throw Error('ไม่พบแถวเดียวที่ตรงกับ '+target.empName+' ('+code+') สาขา '+target.branch+' ใน Commission_History งวด '+target.period);
-  return matches;
-}
-function openDeductions(target=null){
+document.querySelector('#app .content').append(document.getElementById('page-deduct'));
+function dcActivate(){
   if(loginType!=='approver'||dcBusy)return;
-  dcTarget=target;
-  dc('Period').disabled=!!target;
-  dc('Person').disabled=!!target;
-  dc('Check').hidden=dc('Run').hidden=!!target;
-  dc('Period').value=target?.period||(/^\d{4}-\d{2}$/.test(incomeEl('Period').value)?incomeEl('Period').value:'')||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'}).slice(0,7);
-  document.getElementById('deductDialog').showModal();
+  if(!dc('Period').value)dc('Period').value=getDefaultCommissionPeriod();
   dcRequest('list');
 }
 function dcSelected(){return dcData?.records.find(r=>r.key===dc('Person').value)}
@@ -5161,7 +5141,7 @@ async function dcRequest(op,id){
     if(!period)throw Error('เลือกงวดคิดคอม');
     let result=await window.historyCommand(cmd);
     if(op==='run')result=await window.historyCommand({op:'list',period});
-    if(token!==commissionSessionToken||!document.getElementById('deductDialog').open)return;
+    if(token!==commissionSessionToken||requestedTab!=='deduct')return;
     if(op==='preview'){
       dc('Totals').textContent='คำนวณ '+result.count+' แถว · เปลี่ยนแปลง '+result.changes.length+' แถว';
       for(const change of result.changes){
@@ -5173,7 +5153,6 @@ async function dcRequest(op,id){
       dc('Status').textContent='ตรวจยอดเท่านั้น ยังไม่เขียน Commission_History';
       return;
     }
-    result.records=dcMatchingRecords(result.records,dcTarget);
     dcData=result;
     for(const row of result.records)dc('Person').add(new Option([row.code,row.name,row.branch].join(' · '),row.key));
     if(dcSelected()&&result.records.some(x=>x.key===cmd.key))dc('Person').value=cmd.key;

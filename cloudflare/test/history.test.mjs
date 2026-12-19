@@ -70,20 +70,13 @@ test('Summary subtracts normal and already net support payouts once',()=>{
   assert.equal(results[1].total,1295.62);
 });
 
-test('Commission row opens only the matching employee and branch for approvers',()=>{
+test('Customer deductions have their own page and the Commission table stays unchanged',()=>{
   const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  const ctx=vm.createContext({loginType:'approver',window:{historyCommand(){}},escHtml:String,
-    normalizeEmpIdKey:v=>v.replace(/^0+/,''),normalizeCompany:v=>v.toUpperCase()});
-  vm.runInContext(html.slice(html.indexOf('function commissionDeductionButton('),html.indexOf('function openDeductions(')),ctx);
-  const row={empId:'0126052',branch:'BK',period:'2026-12',paidStatus:'PAID'};
-  const records=[{code:'0126049',branch:'BK'},{code:'126052',branch:'PK'},{code:'126052',branch:'BK'}];
-  assert.match(ctx.commissionDeductionButton(row),/หักคอมลูกค้า/);
-  assert.equal(ctx.dcMatchingRecords(records,row)[0],records[2]);
-  assert.throws(()=>ctx.dcMatchingRecords(records.slice(0,2),row));
-  assert.throws(()=>ctx.dcMatchingRecords([...records,records[2]],row));
-  assert.equal(ctx.commissionDeductionButton({...row,paidStatus:'UNPAID'}),'');
-  ctx.loginType='admin';
-  assert.equal(ctx.commissionDeductionButton(row),'');
+  assert.doesNotMatch(html,/com-deduct|commissionDeductionButton|deductDialog/);
+  assert.match(html,/<section id="page-deduct"/);
+  assert.match(html,/onclick="switchTab\('deduct'\)"/);
+  assert.match(html,/\['commission','incentive','income','overdue','deduct','salesupport','technician'\]/);
+  assert.match(html,/if\(tab==='deduct'&&!\(loginType==='approver'&&window\.historyCommand\)\)return;/);
 });
 
 import {calculateHistory,processHistory} from '../src/history.js';
