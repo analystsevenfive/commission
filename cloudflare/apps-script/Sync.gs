@@ -134,7 +134,7 @@ function cfBuildSnapshot_() {
       EmpRate: getOrCreateEmpRateSheet().getDataRange().getValues(),
       Bills: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_SHEET_NAME),
       BillsArchive: cfBillsForOverdue_(excel[SHEET_OVERDUE], BILL_ARCHIVE_SHEET_NAME),
-      Commission_History: historySheet ? historySheet.getDataRange().getDisplayValues().map(row=>row.slice(0,22)) : []
+      Commission_History: historySheet ? historySheet.getDataRange().getDisplayValues().map(row=>row.slice(0,23)) : []
     }
   };
 }
@@ -303,10 +303,10 @@ function doPost(e) {
   if (!secret || body.secret !== secret) return reply({success: false, message: 'unauthorized'});
   if (body.action==='historyRead' || body.action==='historyWrite') {
     try {
-      return reply({protocol:2,success:true,...CHI_exchange_(body)});
+      return reply({protocol:3,success:true,...CHI_exchange_(body)});
     } catch(err) {
       console.error(err.message);
-      return reply({protocol:2,success:false,message:err.message});
+      return reply({protocol:3,success:false,message:err.message});
     }
   }
   if (body.action !== 'mirrorApprovals') return reply({success: false, message: 'unknown action'});

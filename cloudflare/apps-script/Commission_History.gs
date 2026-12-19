@@ -13,6 +13,12 @@ const CHI = Object.freeze({
   HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
     'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
+    'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'ยอดคอมสรุป', 'หักคอมลูกค้า',
+    'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
+  // Layouts before A:X. The Worker converts them on first use.
+  OLD_HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
+    'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
+    'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
     'ยอดคอม My Account', 'Incentive', 'ยอดคอมสรุป', 'ยอดที่ต้องได้', 'Remark',
     'Data Update', 'Date Lock', 'หักคอมลูกค้า', 'ประวัติหักคอมลูกค้า']
 });
@@ -44,7 +50,7 @@ function CHI_sources_() {
       overdue:CHI_project_(overdue,['DocuNo','สาขา']),
       approvals:CHI_project_(approvals,['DocuNo','สาขา','Approved']),
       rates:CHI_project_(rates,['รหัสพนักงาน','ชื่อหนักงาน','ชื่อพนักงาน','สาขา','com %','com % SALE SUPPORT','com % OR','สถานะ']),
-      nts,inc:CHI_project_(inc,['รหัสพนักงาน','งวดยอดขาย','งวดจ่ายจริง','IncentAmntPaid','Remark']),
+      nts,inc:CHI_project_(inc,['รหัสพนักงาน','งวดยอดขาย','งวดจ่ายจริง','IncentAmntPaid','Remark','แหล่ง Incentive']),
       hr:CHI_project_(hr,['empcode','name','surname','orgcode','department','position','วันที่เริ่มงาน','วันทำงานสุดท้าย','วันที่พ้นสภาพ']),
       leaves:CHI_project_(leaves,['EmpCode','LeaveTypeName','LeaveDate','HourLeave'])
     };
@@ -62,10 +68,10 @@ function CHI_readCombinedIncentives_() {
     const col = ['งวดจ่ายจริง','งวดจ่าย'].find(c=>table.header.includes(c));
     if (!col) throw new Error(name+' ต้องมีคอลัมน์ งวดจ่ายจริง หรือ งวดจ่าย');
     for (const row of table.rows) {
-      rows.push({...row, 'งวดจ่ายจริง':row[col]});
+      rows.push({...row, 'งวดจ่ายจริง':row[col], 'แหล่ง Incentive':name});
     }
   }
-  return {rows, header:[...required,'งวดจ่ายจริง','Remark']};
+  return {rows, header:[...required,'งวดจ่ายจริง','Remark','แหล่ง Incentive']};
 }
 
 function CHI_commissionExcelWorkbook_(sourceFile) {
@@ -392,42 +398,44 @@ function CHI_exchange_(body) {
     let sheet=book.getSheetByName(CHI.DEST);
     const values=sheet && sheet.getLastRow()?sheet.getDataRange().getValues():[];
     const [header=[],...rows]=values;
-    if(values.length && (![21,23].includes(header.length)||header.some((v,i)=>v!==CHI.HEADER[i])))
-      throw Error('ตรวจสอบหัวตาราง Commission_History ต้องเป็น A:U หรือ A:W');
+    const layout=header.length;
+    const expected=layout===24?CHI.HEADER:CHI.OLD_HEADER;
+    if(values.length && (![21,23,24].includes(layout)||header.some((v,i)=>v!==expected[i])))
+      throw Error('ตรวจสอบหัวตาราง Commission_History ต้องเป็น A:X');
     const revision=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
       JSON.stringify(values),Utilities.Charset.UTF_8));
     if(reading){
       for(const row of rows){
         for(const i of [0,2,4]) if(row[i] instanceof Date)row[i]=Utilities.formatDate(row[i],CHI.TZ,'yyyy-MM');
       }
-      return {rows,revision,sources};
+      return {rows,revision,sources,layout};
     }
     if(body.action!=='historyWrite'||body.revision!==revision)throw Error('ข้อมูลเปลี่ยนระหว่างคำนวณ กรุณาโหลดใหม่');
     const patch=body.patch;
     if(patch){
       const old=rows[patch.index];
-      if(!Number.isInteger(patch.index)||!old||old[20]||old[17]===''||
+      // cells = S:X: deduction, payable, Remark, Data Update, Date Lock, history
+      if(layout!==24||!Number.isInteger(patch.index)||!old||old[22]||old[19]===''||
         JSON.stringify([String(old[6]),String(old[8])])!==patch.key||
-        !Array.isArray(patch.cells)||patch.cells.length!==6||patch.cells[3]||
-        !Number.isFinite(patch.cells[0])||!Number.isFinite(patch.cells[4]))
+        !Array.isArray(patch.cells)||patch.cells.length!==6||patch.cells[4]||
+        !Number.isFinite(patch.cells[0])||!Number.isFinite(patch.cells[1])||typeof patch.cells[2]!=='string')
         throw Error('ตรวจสอบแถวที่จะบันทึก');
     } else {
-      if(!Array.isArray(body.rows)||!body.rows.length||body.rows.some(r=>!Array.isArray(r)||r.length!==23)||
+      if(!Array.isArray(body.rows)||!body.rows.length||body.rows.some(r=>!Array.isArray(r)||r.length!==24)||
          body.precision?.length!==body.rows.length)throw Error('ข้อมูล History ไม่ครบ');
     }
     if(!sheet)sheet=book.insertSheet(CHI.DEST);
-    if(sheet.getMaxColumns()<23)sheet.insertColumnsAfter(sheet.getMaxColumns(),23-sheet.getMaxColumns());
+    if(sheet.getMaxColumns()<24)sheet.insertColumnsAfter(sheet.getMaxColumns(),24-sheet.getMaxColumns());
     if(patch){
-      if(header.length===21)sheet.getRange(1,22,1,2).setValues([CHI.HEADER.slice(21)]);
       const cells=patch.cells;
-      cells[1]=rows[patch.index][18];
-      cells[2]=new Date(cells[2]);
-      sheet.getRange(patch.index+2,18,1,6).setValues([cells.map(CHI_safeCell_)]);
-      sheet.getRange(patch.index+2,22).setNumberFormat('#,##0.00');
+      cells[3]=new Date(cells[3]);
+      sheet.getRange(patch.index+2,19,1,6).setValues([cells.map(CHI_safeCell_)]);
+      sheet.getRange(patch.index+2,19,1,2).setNumberFormat('#,##0.00');
     } else {
       CHI_writeRows_(sheet,body.rows,body.precision,values.length);
+      sheet.showColumns(23);
     }
-    sheet.hideColumns(23);
+    sheet.hideColumns(24);
     SpreadsheetApp.flush();
     return {saved:true};
   } finally {lock.releaseLock();}
@@ -438,9 +446,9 @@ function CHI_safeCell_(value){
 }
 
 function CHI_writeRows_(sh,rows,precision,last){
-  const WIDTH=23;
+  const WIDTH=24;
   const kept=rows.map(row=>{
-    for(const i of [19,20]){
+    for(const i of [21,22]){
       if(typeof row[i]==='string' && /^\d{4}-\d\d-\d\dT.*Z$/.test(row[i]))row[i]=new Date(row[i]);
     }
     return row.map(CHI_safeCell_);
@@ -456,7 +464,6 @@ function CHI_writeRows_(sh,rows,precision,last){
     .setBackground('#23354D').setFontColor('#FFFFFF').setHorizontalAlignment('center');
   sh.setFrozenRows(1);
 
-  sh.setColumnWidth(22,145);
   if(kept.length){
     sh.getRange(2,1,kept.length,1).setNumberFormat('@');
     sh.getRange(2,3,kept.length,1).setNumberFormat('@');
@@ -464,15 +471,14 @@ function CHI_writeRows_(sh,rows,precision,last){
     sh.getRange(2,7,kept.length,1).setNumberFormat('@');
     const moneyFormats=precision.map(decimals=>{
       const detailFormat=decimals===3 ? '#,##0.000' : '#,##0.00';
-      return [detailFormat,'#,##0.00',detailFormat,'#,##0.00','#,##0.00','#,##0.00'];
+      return [detailFormat,'#,##0.00',detailFormat,'#,##0.00','#,##0.00','#,##0.00','#,##0.00','#,##0.00'];
     });
-    sh.getRange(2,13,kept.length,6).setNumberFormats(moneyFormats);
-    sh.getRange(2,20,kept.length,1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
-    sh.getRange(2,22,kept.length,1).setNumberFormat('#,##0.00');
-    sh.getRange(2,21,kept.length,1).setNumberFormat('dd/mm/yyyy');
+    sh.getRange(2,13,kept.length,8).setNumberFormats(moneyFormats);
+    sh.getRange(2,22,kept.length,1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+    sh.getRange(2,23,kept.length,1).setNumberFormat('dd/mm/yyyy');
     sh.getRange(2,6,kept.length,1).setWrap(true);
-    sh.getRange(2,19,kept.length,1).setWrap(true);
+    sh.getRange(2,21,kept.length,1).setWrap(true);
   }
-  [115,220,115,220,125,315,105,225,75,160,250,160,125,125,160,120,145,145,390]
+  [115,220,115,220,125,315,105,225,75,160,250,160,125,125,160,120,140,145,130,145,390]
     .forEach((w,i)=>sh.setColumnWidth(i+1,w));
 }

@@ -1588,7 +1588,7 @@ function CHI_testPiyamonPeriodOverride() {
 
 /** Test calendar layout, multiple paid Incentive earning periods, and payout timing. */
 function CHI_testHistory19Columns(){
-  if(CHI.HEADER.length!==23||CHI.HEADER[0]!=='งวดคิดเงินเดือน'||
+  if(![23,24].includes(CHI.HEADER.length)||CHI.HEADER[0]!=='งวดคิดเงินเดือน'||
       CHI.HEADER[5]!=='ช่วงคิด Incentive'||CHI.HEADER[11]!=='ประเภท')
     throw new Error('23-column layout incorrect');
   const r=CHI_payrollInfo_('2026-11');

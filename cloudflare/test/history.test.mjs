@@ -100,7 +100,8 @@ function sample(){
   const paid='Commission (ยอดรับชำระ)';
   return {sales:{rows:sales},hr:{rows:hr},rates:{rows:rates},overdue:{rows:[]},approvals:{rows:[]},
     nts:{header:[paid],rows:[{'งวดคิดคอม':period,'รหัสพนักงาน':ids[0],[paid]:20},{'งวดคิดคอม':period,'รหัสพนักงาน':'0620009',[paid]:20}]},
-    inc:{rows:[{'งวดจ่ายจริง':period,'งวดยอดขาย':'2026-11','รหัสพนักงาน':ids[0],IncentAmntPaid:50}]},
+    inc:{rows:[{'งวดจ่ายจริง':period,'งวดยอดขาย':'2026-11','รหัสพนักงาน':ids[0],IncentAmntPaid:50,'แหล่ง Incentive':'Incentive'},
+      {'งวดจ่ายจริง':period,'งวดยอดขาย':'2026-11','รหัสพนักงาน':ids[0],IncentAmntPaid:30,'แหล่ง Incentive':'Incentive Smallware'}]},
     leaves:{rows:[{EmpCode:ids[2],LeaveTypeName:'ลาป่วย (ได้รับค่าจ้าง)',LeaveDate:'2026-11-20',HourLeave:'24:00'}]}};
 }
 
@@ -110,43 +111,55 @@ test('Worker selected period, automatic run, deductions and locked rows',async()
   const exchange=cmd=>{
     if(cmd.action==='historyRead')return {rows:structuredClone(rows),sources,revision:String(rev)};
     assert.equal(cmd.revision,String(rev++));
-    if(cmd.patch)rows[cmd.patch.index].splice(17,6,...cmd.patch.cells);
+    if(cmd.patch)rows[cmd.patch.index].splice(18,6,...cmd.patch.cells);
     else rows=JSON.parse(JSON.stringify(cmd.rows));
     return {saved:true};
   };
   const call=(op,fields={})=>processHistory({op,period,...fields},'actor',exchange);
   await call('run');
   const get=id=>rows.find(r=>r[6]===id);
-  assert.equal(get('0126052')[17],350);
+  assert.equal(rows[0].length,24);
+  assert.deepEqual(get('0126052').slice(15,20),[50,30,380,0,380]);
   assert.equal(get('0620009')[14],20);
-  assert.equal(get('0126049')[17],600);
+  assert.equal(get('0126049')[19],600);
   assert.equal(get('0425025')[11],'Technician');
-  assert.match(get('0999003')[18],/ลา/);
+  assert.match(get('0999003')[20],/ลา/);
   const key=(await call('list')).records.find(r=>r.code==='0126052').key;
-  const cmd={key,customer:'A',bill:'IV0',amount:'100',version:0};
+  const cmd={key,customerCode:'C1',customer:'A',sales:'1000',amount:'100',version:0};
+  await assert.rejects(call('save',{...cmd,sales:''}),/ยอดขาย/);
   await call('save',cmd);
-  assert.equal(get('0126052')[17],250);
+  assert.deepEqual(get('0126052').slice(17,20),[380,100,280]);
+  assert.match(get('0126052')[20],/^หักคอมลูกค้า 100\.00 บาท · C1 A · ยอดขาย 1,000\.00 บาท$/m);
   await assert.rejects(call('save',cmd),/โหลดใหม่/);
   await processHistory({op:'run'},'cron',exchange,true);
-  assert.equal(get('0126052')[17],250);
+  assert.equal(get('0126052')[19],280);
+  assert.equal(get('0126052')[20].match(/หักคอมลูกค้า/g).length,1);
   await call('save',{...cmd,version:1,id:'1',amount:10});
-  assert.equal(get('0126052')[17],340);
+  assert.equal(get('0126052')[19],370);
+  assert.match(get('0126052')[20],/หักคอมลูกค้า 10\.00 บาท/);
   await call('delete',{key,id:'1',version:2});
-  assert.equal(get('0126052')[17],350);
-  get('0126052')[20]='2026-12-19';
+  assert.equal(get('0126052')[19],380);
+  assert.doesNotMatch(get('0126052')[20],/หักคอมลูกค้า/);
+  get('0126052')[22]='2026-12-19';
   sources.sales.rows[0]['คิดค่าคอมปกติ']=100;
   await call('run');
-  assert.equal(get('0126052')[17],350);
+  assert.equal(get('0126052')[19],380);
   await assert.rejects(call('save',{...cmd,version:3}),/ล็อก/);
   await assert.rejects(call('run',{period:'2026-01'}),/ไม่พบงวด/);
 });
 
-test('Sheets adapter refuses a write after a concurrent change and preserves a locked row',async()=>{
+test('Sheets adapter moves A:U to A:X, refuses a write after a concurrent change and preserves a locked row',async()=>{
   const adapter=fs.readFileSync(new URL('../apps-script/Commission_History.gs',import.meta.url),'utf8');
-  const table=[Array.from(ctx.config.HEADER).slice(0,21),calculateHistory(sample(),[],[period]).kept.find(r=>r[6]==='0126052').slice(0,21)];
+  const r=calculateHistory(sample(),[],[period]).kept.find(r=>r[6]==='0126052');
+  const old=[...r.slice(0,15),r[15]+r[16],r[17],r[19],r[20],r[21],r[22]];
+  const table=[Array.from(ctx.config.HEADER).slice(0,21),old];
+  const chain={setFontFamily(){return chain},setFontWeight(){return chain},setBackground(){return chain},
+    setFontColor(){return chain},setHorizontalAlignment(){return chain}};
   const sheet={getLastRow:()=>table.length,getDataRange:()=>({getValues:()=>structuredClone(table)}),
-    getMaxColumns:()=>26,hideColumns(){},getRange(r,c,h,w){return {
-      setValues(values){values.forEach((v,i)=>table[r-1+i].splice(c-1,w,...v))},setNumberFormat(){}
+    getMaxColumns:()=>26,getMaxRows:()=>100,hideColumns(){},showColumns(){},setFrozenRows(){},setColumnWidth(){},
+    getRange(r,c,h=1,w=1){return {...chain,
+      setValues(values){values.forEach((v,i)=>{table[r-1+i]??=[];table[r-1+i].splice(c-1,w,...v)})},
+      setNumberFormat(){},setNumberFormats(){},setWrap(){},clearContent(){table.length=r-1}
     }}};
   const bridge=vm.createContext({
     COMMISSION_HISTORY_ID:ctx.config.TARGET_ID,ScriptApp:{getProjectTriggers:()=>[]},
@@ -155,17 +168,21 @@ test('Sheets adapter refuses a write after a concurrent change and preserves a l
     Utilities:{base64Encode:x=>x,computeDigest:(_,s)=>s,DigestAlgorithm:{},Charset:{}}
   });
   vm.runInContext(adapter,bridge);
+  vm.runInContext('CHI_sources_=()=>SOURCES',Object.assign(bridge,{SOURCES:sample()}));
   const request=body=>bridge.CHI_exchange_(JSON.parse(JSON.stringify(body)));
   const {records}=await processHistory({op:'list',period},'actor',request);
-  const save={op:'save',key:records[0].key,period,version:0,bill:'IV0',customer:'A',amount:'20'};
+  assert.deepEqual(Array.from(table[0]),Array.from(vm.runInContext("CHI.HEADER",bridge)));
+  assert.deepEqual(table[1].slice(15,20),[50,30,380,0,380]);
+  const save={op:'save',key:records[0].key,period,version:0,customerCode:'C1',customer:'A',sales:'500',amount:'20'};
   await assert.rejects(processHistory(save,'actor',body=>{
-    if(body.action==='historyWrite')table[1][20]='locked';
+    if(body.action==='historyWrite')table[1][22]='locked';
     return request(body);
   }),/ข้อมูลเปลี่ยน/);
-  assert.equal(table[1][17],350);
-  table[1][20]='';
+  assert.equal(table[1][19],380);
+  table[1][22]='';
   await processHistory(save,'actor',request);
-  assert.equal(table[1][17],330);
-  assert.equal(table[1][21],20);
-  assert.equal(table[0].length,23);
+  assert.equal(table[1][18],20);
+  assert.equal(table[1][19],360);
+  assert.match(table[1][20],/หักคอมลูกค้า 20\.00 บาท · C1 A · ยอดขาย 500\.00 บาท/);
+  assert.equal(table[0].length,24);
 });

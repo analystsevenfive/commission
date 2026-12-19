@@ -5047,15 +5047,16 @@ tfoot td{height:42px}
 #dcStatus{margin-top:10px;white-space:pre-line}
 </style>
 <h1 id="dcTitle" class="od-title">หักคอมลูกค้า</h1>
-<p class="dc-intro">บันทึกยอดที่ต้องหักจากคอมมิชชันของพนักงาน ยอดที่หักจะลดยอดที่ต้องได้ใน Commission_History</p>
+<p class="dc-intro">เลือกพนักงานที่ต้องหักคอม แล้วใส่ข้อมูลลูกค้า ยอดหักจะลงคอลัมน์ หักคอมลูกค้า ใน Commission_History ลดยอดที่ต้องได้ และเขียนรายละเอียดใน Remark</p>
 <fieldset id="dcControls">
 <div class="dc-line"><label>งวดคิดคอม<input type="month" id="dcPeriod"></label>
 <button onclick="dcRequest('list')">โหลดใหม่</button><button id="dcCheck" onclick="dcRequest('preview')">ตรวจยอดก่อนเขียน</button><button id="dcRun" onclick="dcRequest('run')">คำนวณ History ทั้งงวด</button></div>
-<label>พนักงานและสาขา<select id="dcPerson"></select></label>
+<label>หักจากพนักงาน (รหัส · ชื่อ · สาขา)<select id="dcPerson"></select></label>
 <div id="dcTotals" class="dc-totals"></div>
 <form id="dcForm">
 <fieldset id="dcEdit">
-<div class="dc-line"><label>ชื่อลูกค้า<input name="customer" required maxlength="150"></label><label>เลขที่บิล<input name="bill" required maxlength="80"></label>
+<div class="dc-line"><label>รหัสลูกค้า<input name="customerCode" required maxlength="40"></label><label>ชื่อลูกค้า<input name="customer" required maxlength="150"></label></div>
+<div class="dc-line"><label>ยอดขาย (บาท)<input name="sales" type="number" min="0" max="9999999999.99" step="0.01" required></label>
 <label>ยอดหัก (บาท)<input name="amount" type="number" min="0.01" max="999999999.99" step="0.01" required></label></div>
 <div class="dc-line"><label>หมายเหตุ<input name="note" maxlength="300"></label><button type="reset">ล้าง</button><button class="primary" id="dcSave">เพิ่มรายการ</button></div>
 <div id="dcPreview"></div>
@@ -5075,13 +5076,17 @@ function dcActivate(){
   if(!dc('Period').value)dc('Period').value=getDefaultCommissionPeriod();
   dcRequest('list');
 }
+function dcText(e){
+  return [[e.customerCode,e.customer].filter(Boolean).join(' '),e.bill&&'บิล '+e.bill,
+    e.sales!=null&&e.sales!==''&&'ยอดขาย '+dcMoney(e.sales),'หัก '+dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
+}
 function dcSelected(){return dcData?.records.find(r=>r.key===dc('Person').value)}
 function dcRender(){
   dc('Form').reset();
   const r=dcSelected();
   dc('Rows').replaceChildren();
   dc('Log').replaceChildren();
-  dc('Edit').disabled=!r||r.locked||(!dcData.ready&&!dcData.canInitialize);
+  dc('Edit').disabled=!r||r.locked;
   dc('Totals').innerHTML=r?[['ยอดคอมสรุป',r.gross],['ก่อนหักลูกค้า',r.net+r.amount],['หักคอมลูกค้า',r.amount],['ยอดที่ต้องได้',r.net]].map(([title,n])=>'<span>'+title+'<b>'+dcMoney(n)+'</b></span>').join('')+(r.locked?'ล็อกแล้ว':''):'ไม่มีข้อมูล';
   if(!r)return;
   for(const e of r.items){
@@ -5089,7 +5094,7 @@ function dcRender(){
     line.className='dc-line dc-entry';
     const label=document.createElement('span');
     label.style.flex='1';
-    label.textContent=[e.bill,e.customer,dcMoney(e.amount)+' บาท',e.note].filter(Boolean).join(' · ');
+    label.textContent=dcText(e);
     line.append(label);
     if(!r.locked){
       for(const title of ['แก้ไข','ลบ']){
@@ -5098,7 +5103,7 @@ function dcRender(){
         b.onclick=()=>{
           if(title==='ลบ')return dcRequest('delete',e.id);
           dcItem=e;
-          for(const k of ['customer','bill','amount','note'])dc('Form').elements[k].value=e[k];
+          for(const k of ['customerCode','customer','sales','amount','note'])dc('Form').elements[k].value=e[k]??'';
           dc('Save').textContent='บันทึกการแก้ไข';
           dcPreview();
         };
@@ -5110,7 +5115,7 @@ function dcRender(){
   for(const e of [...r.events].reverse()){
     const line=document.createElement('div');
     line.className='dc-entry';
-    line.textContent=[new Date(e.at).toLocaleString('th-TH'),e.actor,e.deleted?'ลบ':'บันทึก',e.bill,e.customer,dcMoney(e.amount),e.note].join(' · ');
+    line.textContent=[new Date(e.at).toLocaleString('th-TH'),e.actor,e.deleted?'ลบ':'บันทึก',dcText(e)].join(' · ');
     dc('Log').append(line);
   }
 }
@@ -5157,7 +5162,7 @@ async function dcRequest(op,id){
     for(const row of result.records)dc('Person').add(new Option([row.code,row.name,row.branch].join(' · '),row.key));
     if(dcSelected()&&result.records.some(x=>x.key===cmd.key))dc('Person').value=cmd.key;
     dcRender();
-    dc('Status').textContent=!result.ready?(result.canInitialize?'เมื่อบันทึกครั้งแรก ระบบจะเพิ่มคอลัมน์ V และ W โดยไม่คำนวณงวดใหม่':'ตรวจสอบหัวตาราง V และ W ใน Commission_History'):op==='list'?'':'บันทึกในชีตแล้ว หน้า Summary จะเปลี่ยนหลังซิงก์และโหลดใหม่';
+    dc('Status').textContent=op==='list'?'':'บันทึกใน Commission_History แล้ว หน้า Summary จะเปลี่ยนหลังซิงก์และโหลดใหม่';
   }catch(e){dc('Status').textContent=e.message+' กรุณาโหลดใหม่เพื่อตรวจสอบผล'}
   finally{dcBusy=false;dc('Controls').disabled=false}
 }

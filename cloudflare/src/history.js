@@ -37,9 +37,12 @@ const CHI = Object.freeze({
   HEADER: ['งวดคิดเงินเดือน', 'ช่วงคิดเงินเดือน', 'งวดคิดคอม', 'ช่วงคิดคอม',
     'งวด Incentive', 'ช่วงคิด Incentive', 'รหัสพนักงาน', 'ชื่อพนักงาน',
     'สาขา', 'แผนก', 'ตำแหน่ง', 'ประเภท', 'ยอดคอม', 'ยอดคอม OR',
-    'ยอดคอม My Account', 'Incentive', 'ยอดคอมสรุป', 'ยอดที่ต้องได้', 'Remark',
-    'Data Update', 'Date Lock', 'หักคอมลูกค้า', 'ประวัติหักคอมลูกค้า']
+    'ยอดคอม My Account', 'Incentive', 'Incentive Smallware', 'ยอดคอมสรุป', 'หักคอมลูกค้า',
+    'ยอดที่ต้องได้', 'Remark', 'Data Update', 'Date Lock', 'ประวัติหักคอมลูกค้า'],
+  DEDUCT_PREFIX: 'หักคอมลูกค้า '
 });
+// A:X layout. P is Incentive ตามยอดขาย, Q is Smallware, S is the customer deduction.
+const C=Object.freeze({inc:15,small:16,gross:17,deduct:18,net:19,remark:20,updated:21,lock:22,log:23,width:24});
 
 export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leaves},archived,forcePeriods) {
     const ntsAmountCol=CHI_findNtsAmountColumn_(nts.header);
@@ -59,6 +62,7 @@ export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leave
     const incMap=CHI_componentMap_(inc,incPeriodCol,'IncentAmntPaid');
     const incPeriods=CHI_incentivePeriods_(inc,incPeriodCol);
     const incRemarks=CHI_incentiveRemarks_(inc,incPeriodCol);
+    const smallMap=CHI_smallwareMap_(inc);
     const periods = [...new Set(sales.rows.map(r=>CHI_period_(r['งวดคิดคอม'])).filter(Boolean))].sort();
     if (!periods.length) throw new Error('Report Commission ไม่มีงวดคิดคอมที่อ่านได้');
     const requestedPeriods=forcePeriods;
@@ -84,11 +88,34 @@ export function calculateHistory({sales,overdue,approvals,rates,nts,inc,hr,leave
     });
     if (!output.length) throw new Error('ไม่มีรายการที่คำนวณได้ ไม่เขียนทับ History');
 
-    return {...mergeHistory(output,archived,incPeriods,incRemarks),periods:details};
+    return {...mergeHistory(output,archived.map(r=>CHI_to24_(r,smallMap)),incPeriods,incRemarks,smallMap),periods:details};
 }
 
-function mergeHistory(newRows,archived,incPeriods,incRemarks) {
-  const WIDTH=CHI.HEADER.length;
+/** Smallware lines carry their source sheet; older adapters omit it and stay in Incentive. */
+export function CHI_smallwareMap_(inc) {
+  return CHI_componentMap_({rows:(inc?.rows||[]).filter(r=>r['แหล่ง Incentive']==='Incentive Smallware')},
+    'งวดจ่ายจริง','IncentAmntPaid');
+}
+
+/** Convert an A:U or A:W History row to A:X, splitting Smallware out of the old Incentive total. */
+export function CHI_to24_(row,smallMap) {
+  if(row.length===C.width) return row.slice();
+  if(row.length!==21 && row.length!==23) throw new Error('แถว History ต้องมี 21, 23 หรือ 24 คอลัมน์');
+  const total=row[15];
+  let small=0;
+  const found=CHI_round_(smallMap?.get(CHI_period_(row[2])+'|'+CHI_code_(row[6]))||0);
+  if(found && total!=='' && Math.sign(found)===Math.sign(CHI_number_(total)) &&
+     Math.abs(found)<=Math.abs(CHI_number_(total))+0.005) small=found;
+  const step=total===''?'':CHI_round_(CHI_number_(total)-small);
+  return [...row.slice(0,15),step,small,row[16],CHI_number_(row[21]),row[17],row[18],row[19],row[20],row[22]||''];
+}
+
+export function historyPrecision(rows) {
+  return rows.map(row=>CHI_branch_(row[8])==='BK' && CHI_isBkSharedPayee_(CHI_code_(row[6])) ? 3 : 2);
+}
+
+function mergeHistory(newRows,archived,incPeriods,incRemarks,smallMap) {
+  const WIDTH=C.width;
   const keyOf=r=>CHI_period_(r[2])+'|'+CHI_code_(r[6])+'|'+CHI_branch_(r[8]);
   const oldMap=new Set();
   archived.forEach(r=>{
@@ -101,13 +128,13 @@ function mergeHistory(newRows,archived,incPeriods,incRemarks) {
   const auditNow=new Date();
   const calculated=new Map();
   newRows.forEach(row=>{
-    const r=CHI_to21_(row,incPeriods,auditNow),key=keyOf(r);
+    const r=CHI_to24_(CHI_to21_(row,incPeriods,auditNow).concat(0,''),smallMap),key=keyOf(r);
     const incentiveKey=CHI_period_(r[2])+'|'+CHI_code_(r[6]);
     const notes=incRemarks.get(incentiveKey);
-    const remarks=[CHI_formatHistoryRemark_(r[18],CHI_period_(r[2]))];
-    if(CHI_number_(r[15])>0 && notes?.size)remarks.push(...notes);
+    const remarks=[CHI_formatHistoryRemark_(r[C.remark],CHI_period_(r[2]))];
+    if(CHI_number_(r[C.inc])+CHI_number_(r[C.small])>0 && notes?.size)remarks.push(...notes);
     const remark=remarks.filter(Boolean).join('\n');
-    r[18]=remark.startsWith('=')?"'"+remark:remark;
+    r[C.remark]=remark.startsWith('=')?"'"+remark:remark;
     if(calculated.has(key))throw new Error('คำนวณรายการซ้ำ: '+key);
     calculated.set(key,r);
   });
@@ -117,11 +144,10 @@ function mergeHistory(newRows,archived,incPeriods,incRemarks) {
     kept.push(row);
     inserted++;
   });
-  for (const row of kept) if (row.length===21) row.push(0,'');
   // Validate shape BEFORE mutating the destination.
-  if(kept.some(r=>r.length!==WIDTH))throw new Error('ข้อมูลไม่ครบ 23 คอลัมน์ หยุดการเขียน');
+  if(kept.some(r=>r.length!==WIDTH))throw new Error('ข้อมูลไม่ครบ 24 คอลัมน์ หยุดการเขียน');
 
-  const precision=kept.map(row=>CHI_branch_(row[8])==='BK' && CHI_isBkSharedPayee_(CHI_code_(row[6])) ? 3 : 2);
+  const precision=historyPrecision(kept);
   return {kept,precision,inserted,updated,removed,preservedWithoutNewResult};
 }
 function CHI_calculatePeriod_(period,rows,overdue,approved,rates,nts,inc,meta,leave) {
@@ -921,21 +947,22 @@ function CHI_mergeHistoryRows_(archived,calculated,keyOf) {
   for(const old of archived){
     const key=keyOf(old);
     const fresh=calculated.get(key);
-    if(old[20]!=='' && old[20]!=null){
+    if(old[C.lock]!=='' && old[C.lock]!=null){
       kept.push(old.slice());
       calculated.delete(key);
       continue;
     }
     if(fresh){
       const ledger=CHI_ledger_(old);
-      fresh[21]=ledger.amount;
-      fresh[22]=old[22]||'';
-      fresh[17]=CHI_net_(fresh[17],ledger.amount);
+      fresh[C.deduct]=ledger.amount;
+      fresh[C.log]=old[C.log]||'';
+      fresh[C.net]=CHI_net_(fresh[C.net],ledger.amount);
+      fresh[C.remark]=CHI_deductionRemark_(fresh[C.remark],ledger.items.values());
       if(JSON.stringify(old)!==JSON.stringify(fresh)) updated++;
       kept.push(fresh);
       calculated.delete(key);
     }else if(periods.has(CHI_period_(old[2]))){
-      if(old[21] || old[22]) throw new Error('ไม่พบผู้มีประวัติหักคอมในผลใหม่ '+key);
+      if(old[C.deduct] || old[C.log]) throw new Error('ไม่พบผู้มีประวัติหักคอมในผลใหม่ '+key);
       removed++;
     }else{
       kept.push(old.slice());
@@ -945,16 +972,16 @@ function CHI_mergeHistoryRows_(archived,calculated,keyOf) {
   return {kept,updated,removed,preservedWithoutNewResult};
 }
 
-/** V holds the applied total. W is the append-only revision log, excluded from browser snapshots. */
+/** S holds the applied total. X is the append-only revision log, excluded from browser snapshots. */
 function CHI_ledger_(row) {
-  const events=JSON.parse(row[22] || '[]');
+  const events=JSON.parse(row[C.log] || '[]');
   const items=new Map();
   for(const e of events) {
     if(e.deleted) items.delete(e.id);
     else items.set(e.id,e);
   }
   const amount=CHI_roundCom_([...items.values()].reduce((sum,e)=>sum+e.amount,0));
-  if(amount!==Number(row[21]||0)) throw new Error('ยอดหักไม่ตรงกับประวัติ กรุณาตรวจสอบ '+row[6]);
+  if(amount!==Number(row[C.deduct]||0)) throw new Error('ยอดหักไม่ตรงกับประวัติ กรุณาตรวจสอบ '+row[6]);
   return {amount,events,items};
 }
 
@@ -964,8 +991,18 @@ function CHI_net_(before,amount) {
   return CHI_roundCom_(before-amount);
 }
 
+const CHI_money_=v=>Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+/** Rebuild the deduction lines at the end of Remark; other remark lines stay as calculated. */
+function CHI_deductionRemark_(remark,items) {
+  const lines=CHI_text_(remark).replace(/^'/,'').split('\n').filter(l=>l && !l.startsWith(CHI.DEDUCT_PREFIX));
+  for(const e of items) lines.push(CHI.DEDUCT_PREFIX+CHI_money_(e.amount)+' บาท · '+
+    [e.customerCode,e.customer].filter(Boolean).join(' ')+(e.bill?' · บิล '+e.bill:'')+
+    (e.sales!=null && e.sales!==''?' · ยอดขาย '+CHI_money_(e.sales)+' บาท':'')+(e.note?' · '+e.note:''));
+  return lines.join('\n');
+}
+
 function CHI_change_(row,cmd,actor,now) {
-  if(!Number.isFinite(row[17]) || row[20] || row[17]==='' || row[6]===row[11]) throw new Error('รายการนี้ถูกล็อกหรือไม่ใช่ยอดรายคน');
+  if(!Number.isFinite(row[C.net]) || row[C.lock] || row[C.net]==='' || row[6]===row[11]) throw new Error('รายการนี้ถูกล็อกหรือไม่ใช่ยอดรายคน');
   const {amount,events,items}=CHI_ledger_(row);
   if(cmd.version!==events.length) throw new Error('ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่');
   const prior=items.get(cmd.id);
@@ -975,23 +1012,24 @@ function CHI_change_(row,cmd,actor,now) {
     if(!prior) throw new Error('ไม่พบรายการหัก');
     entry={...prior,deleted:true};
   } else {
-    const customer=CHI_text_(cmd.customer), bill=CHI_text_(cmd.bill), note=CHI_text_(cmd.note);
-    if(!customer || !bill || customer.length>150 || bill.length>80 || note.length>300 ||
+    const customerCode=CHI_text_(cmd.customerCode), customer=CHI_text_(cmd.customer), note=CHI_text_(cmd.note);
+    const sales=CHI_text_(cmd.sales);
+    if(!customerCode || !customer || customerCode.length>40 || customer.length>150 || note.length>300 ||
+       !/^\d{1,10}(\.\d{1,2})?$/.test(sales) ||
        !/^\d{1,9}(\.\d{1,2})?$/.test(String(cmd.amount)) || !(Number(cmd.amount)>0))
-      throw new Error('กรุณาตรวจสอบลูกค้า เลขที่บิล และยอดหัก');
-    if([...items.values()].some(e=>e.id!==cmd.id && e.bill.toUpperCase()===bill.toUpperCase()))
-      throw new Error('มีเลขที่บิลนี้แล้ว กรุณาแก้ไขรายการเดิม');
-    entry={id:prior?prior.id:String(events.length+1),customer,bill,note,amount:Number(cmd.amount)};
+      throw new Error('กรุณาตรวจสอบรหัสลูกค้า ชื่อลูกค้า ยอดขาย และยอดหัก');
+    entry={id:prior?prior.id:String(events.length+1),customerCode,customer,sales:Number(sales),note,amount:Number(cmd.amount)};
   }
   const next=CHI_roundCom_(amount-(prior?prior.amount:0)+(entry.deleted?0:entry.amount));
-  const net=CHI_net_(CHI_roundCom_(row[17]+amount),next);
+  const net=CHI_net_(CHI_roundCom_(row[C.net]+amount),next);
   const log=JSON.stringify(events.concat({...entry,actor,at:now.toISOString()}));
   if(log.length>49000) throw new Error('ประวัติเต็ม กรุณาติดต่อผู้ดูแล');
   const result=row.slice();
-  result[17]=net;
-  result[19]=now;
-  result[21]=next;
-  result[22]=log;
+  result[C.net]=net;
+  result[C.updated]=now;
+  result[C.deduct]=next;
+  result[C.log]=log;
+  result[C.remark]=CHI_deductionRemark_(row[C.remark],CHI_ledger_(result).items.values());
   return result;
 }
 
@@ -1000,8 +1038,20 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
   const {op,period}=command;
   if(!scheduled && !/^\d{4}-(0[1-9]|1[0-2])$/.test(period))throw Error('เลือกงวดคิดคอม');
   if(!['list','preview','run','save','delete'].includes(op)||!actor)throw Error('คำสั่งไม่ถูกต้อง');
-  const {rows,revision,sources}=await exchange({action:'historyRead',sources:op==='run'||op==='preview',preview:op==='preview'});
-  if(!Array.isArray(rows)||!revision)throw Error('ข้อมูล History ไม่ครบ');
+  let read=await exchange({action:'historyRead',sources:op==='run'||op==='preview',preview:op==='preview'});
+  if(!Array.isArray(read.rows)||!read.revision)throw Error('ข้อมูล History ไม่ครบ');
+  if(read.layout && read.layout!==C.width && op!=='run' && op!=='preview'){
+    // One-time move to A:X before any edit; a full run converts while it writes.
+    const old=read.sources?read:await exchange({action:'historyRead',sources:true,preview:true});
+    const smallMap=CHI_smallwareMap_(old.sources?.inc);
+    const migrated=old.rows.map(r=>CHI_to24_(r,smallMap));
+    await exchange({action:'historyWrite',revision:old.revision,rows:migrated,precision:historyPrecision(migrated)});
+    read={...await exchange({action:'historyRead'}),sources:old.sources};
+  }
+  const {revision,sources}=read;
+  // Preview stays read-only, so an old layout is converted only in memory.
+  const rows=op==='preview'?read.rows.map(r=>CHI_to24_(r,CHI_smallwareMap_(sources?.inc))):read.rows;
+  if(op!=='run' && rows.some(r=>r.length!==C.width))throw Error('ตรวจสอบคอลัมน์ Commission_History');
   if(op==='run'||op==='preview'){
     if(!sources?.hr?.rows?.length||!sources?.rates?.rows?.length)throw Error('ไม่มีข้อมูล HR หรือ EmpRate');
     const {kept,precision,...summary}=calculateHistory(sources,rows,scheduled?[]:[period]);
@@ -1012,10 +1062,10 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
       for(const row of kept.filter(r=>r[2]===period)){
         const old=prior.get(key(row));
         prior.delete(key(row));
-        if(!old||old[16]!==row[16]||old[17]!==row[17])
-          changes.push({code:row[6],name:row[7],branch:row[8],before:old?.[17]??null,after:row[17]});
+        if(!old||old[C.gross]!==row[C.gross]||old[C.net]!==row[C.net])
+          changes.push({code:row[6],name:row[7],branch:row[8],before:old?.[C.net]??null,after:row[C.net]});
       }
-      for(const row of prior.values())changes.push({code:row[6],name:row[7],branch:row[8],before:row[17],after:null});
+      for(const row of prior.values())changes.push({code:row[6],name:row[7],branch:row[8],before:row[C.net],after:null});
       return {success:true,changes,count:summary.periods[0].rows};
     }
     await exchange({action:'historyWrite',revision,rows:kept,precision});
@@ -1024,17 +1074,17 @@ export async function processHistory(command,actor,exchange,scheduled=false) {
   const records=[];
   let patch;
   for(const [index,original] of rows.entries()){
-    if(CHI_period_(original[2])!==period||!original[6]||original[6]===original[11]||original[17]==='')continue;
+    if(CHI_period_(original[2])!==period||!original[6]||original[6]===original[11]||original[C.net]==='')continue;
     const key=JSON.stringify([String(original[6]),String(original[8])]);
     let row=original;
     if(op!=='list'&&key===command.key){
       if(patch)throw Error('พบพนักงานซ้ำในงวดและสาขาเดียวกัน');
       row=CHI_change_(original,command,actor,new Date());
-      patch={index,key,period,cells:row.slice(17,23)};
+      patch={index,key,period,cells:row.slice(C.deduct,C.width)};
     }
     const ledger=CHI_ledger_(row);
-    records.push({key,code:String(row[6]),name:row[7],branch:row[8],gross:row[16],net:row[17],
-      locked:Boolean(row[20]),amount:ledger.amount,events:ledger.events,items:[...ledger.items.values()]});
+    records.push({key,code:String(row[6]),name:row[7],branch:row[8],gross:row[C.gross],net:row[C.net],
+      locked:Boolean(row[C.lock]),amount:ledger.amount,events:ledger.events,items:[...ledger.items.values()]});
   }
   if(op!=='list'){
     if(!patch)throw Error('ไม่พบพนักงานในงวดนี้');
@@ -1051,7 +1101,7 @@ export async function runHistory(env,command,actor,scheduled=false) {
       body:JSON.stringify({...payload,secret:env.SYNC_SECRET})
     });
     const result=await response.json().catch(()=>null);
-    if(!response.ok||result?.protocol!==2)throw Error('ตรวจสอบเวอร์ชัน Apps Script แล้วโหลดข้อมูลใหม่');
+    if(!response.ok||result?.protocol!==3)throw Error('ตรวจสอบเวอร์ชัน Apps Script แล้วโหลดข้อมูลใหม่');
     if(!result.success)throw Error(result.message||'รับส่งข้อมูล History ไม่สำเร็จ');
     return result;
   };
